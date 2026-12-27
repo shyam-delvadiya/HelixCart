@@ -33,6 +33,10 @@ interface JpaCategoryRepository extends JpaRepository<CategoryEntity, UUID> {
 
     boolean existsBySlugIgnoreCaseAndIdNot(String slug, UUID id);
 
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, UUID id);
+
     @EntityGraph(attributePaths = "parent")
     @Query("""
             select c

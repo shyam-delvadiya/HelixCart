@@ -54,7 +54,15 @@ public class InventoryCatalogService implements InventoryCatalog {
     @Override
     @Transactional
     public InventoryItem adjustStock(UUID productId, int quantityOnHand) {
+        if (quantityOnHand < 0) {
+            throw new BusinessException("INVALID_INVENTORY_QUANTITY", "Quantity on hand must be zero or greater");
+        }
         InventoryItem item = getByProduct(productId);
+        if (quantityOnHand < item.quantityReserved()) {
+            throw new BusinessException(
+                    "RESERVED_QUANTITY_EXCEEDS_STOCK",
+                    "Quantity on hand cannot be less than reserved quantity");
+        }
         return inventoryRepository.update(
                 productId,
                 quantityOnHand,

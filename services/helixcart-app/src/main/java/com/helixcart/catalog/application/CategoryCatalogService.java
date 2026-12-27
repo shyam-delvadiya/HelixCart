@@ -8,16 +8,18 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Category catalog application service.
  *
  * <p>This service owns hierarchy and uniqueness rules for categories:
- * - Slugs must be unique.
+ * - Slugs and names must be unique.
  * - Parent categories must exist.
- * - A category cannot be its own parent.
+ * - A category cannot be its own ancestor (no hierarchy cycles).
  *
  * <p>Keeping these checks here makes the API thin and leaves the infrastructure
  * adapter focused on database mapping.
@@ -38,6 +40,9 @@ public class CategoryCatalogService implements CategoryCatalog {
         if (categoryRepository.existsBySlug(command.slug())) {
             throw new BusinessException("CATEGORY_SLUG_ALREADY_EXISTS", "Category slug already exists");
         }
+        if (categoryRepository.existsByName(command.name())) {
+            throw new BusinessException("CATEGORY_NAME_ALREADY_EXISTS", "Category name already exists");
+        }
         return categoryRepository.save(command);
     }
 
@@ -48,6 +53,9 @@ public class CategoryCatalogService implements CategoryCatalog {
         validateParent(command.parentId(), categoryId);
         if (categoryRepository.existsBySlugAndIdNot(command.slug(), categoryId)) {
             throw new BusinessException("CATEGORY_SLUG_ALREADY_EXISTS", "Category slug already exists");
+        }
+        if (categoryRepository.existsByNameAndIdNot(command.name(), categoryId)) {
+            throw new BusinessException("CATEGORY_NAME_ALREADY_EXISTS", "Category name already exists");
         }
         return categoryRepository.update(categoryId, command);
     }
@@ -84,8 +92,21 @@ public class CategoryCatalogService implements CategoryCatalog {
         if (parentId.equals(categoryId)) {
             throw new BusinessException("CATEGORY_PARENT_SELF_REFERENCE", "Category cannot be its own parent");
         }
-        if (categoryRepository.findById(parentId).isEmpty()) {
-            throw new BusinessException("CATEGORY_PARENT_NOT_FOUND", "Parent category does not exist");
+        Category parent = categoryRepository.findById(parentId)
+                .orElseThrow(() -> new BusinessException("CATEGORY_PARENT_NOT_FOUND", "Parent category does not exist"));
+
+        if (categoryId == null) {
+            return;
+        }
+
+        Set<UUID> visited = new HashSet<>();
+        UUID currentParentId = parent.parent() == null ? null : parent.parent().id();
+        while (currentParentId != null && visited.add(currentParentId)) {
+            if (currentParentId.equals(categoryId)) {
+                throw new BusinessException("CATEGORY_PARENT_CYCLE", "Category hierarchy cannot contain cycles");
+            }
+            Category ancestor = categoryRepository.findById(currentParentId).orElse(null);
+            currentParentId = ancestor == null || ancestor.parent() == null ? null : ancestor.parent().id();
         }
     }
 }
