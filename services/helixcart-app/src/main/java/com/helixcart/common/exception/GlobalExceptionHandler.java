@@ -6,12 +6,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -60,6 +64,83 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(
                         ApiResponse.ApiError.of("VALIDATION_FAILED", "Request validation failed", fieldErrors),
+                        getCorrelationId()
+                ));
+    }
+
+    /**
+     * Handles malformed path variables or query parameters (e.g. invalid UUID or enum).
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatchException(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+
+        log.warn("Invalid parameter '{}' for request {} {}",
+                ex.getName(), request.getMethod(), request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(
+                        ApiResponse.ApiError.of("INVALID_PARAMETER",
+                                "Invalid value for parameter '" + ex.getName() + "'"),
+                        getCorrelationId()
+                ));
+    }
+
+    /**
+     * Handles authorization failures from method-level security annotations.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+
+        log.warn("Access denied for request {} {}", request.getMethod(), request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.error(
+                        ApiResponse.ApiError.of("ACCESS_DENIED", "You do not have permission to perform this action"),
+                        getCorrelationId()
+                ));
+    }
+
+    /**
+     * Handles optimistic locking conflicts on concurrent updates.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiResponse<Void>> handleOptimisticLockingException(
+            OptimisticLockingFailureException ex,
+            HttpServletRequest request) {
+
+        log.warn("Concurrent modification conflict on {} {}: {}",
+                request.getMethod(), request.getRequestURI(), ex.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(
+                        ApiResponse.ApiError.of("CONCURRENT_MODIFICATION",
+                                "The resource was modified concurrently. Please retry the request."),
+                        getCorrelationId()
+                ));
+    }
+
+    /**
+     * Handles database unique/check constraint violations without leaking SQL details.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request) {
+
+        log.warn("Data integrity violation on {} {}", request.getMethod(), request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(
+                        ApiResponse.ApiError.of("DATA_INTEGRITY_VIOLATION",
+                                "The request conflicts with existing data constraints."),
                         getCorrelationId()
                 ));
     }

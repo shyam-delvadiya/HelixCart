@@ -7,13 +7,18 @@ import com.helixcart.catalog.domain.Product;
 import com.helixcart.catalog.domain.ProductStatus;
 import com.helixcart.common.exception.ResourceNotFoundException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -93,7 +98,21 @@ class JpaProductRepositoryAdapter implements ProductRepository {
     @Override
     public Page<Product> search(String query, ProductStatus status, Pageable pageable) {
         String normalizedQuery = query == null || query.isBlank() ? null : query.trim();
-        return productRepository.search(normalizedQuery, status, pageable).map(this::toDomain);
+        Page<UUID> idPage = productRepository.searchIds(normalizedQuery, status, pageable);
+        if (idPage.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        Map<UUID, ProductEntity> entitiesById = productRepository.findWithCategoriesByIdIn(idPage.getContent()).stream()
+                .collect(Collectors.toMap(ProductEntity::getId, Function.identity()));
+
+        List<Product> orderedResults = idPage.getContent().stream()
+                .map(entitiesById::get)
+                .filter(Objects::nonNull)
+                .map(this::toDomain)
+                .toList();
+
+        return new PageImpl<>(orderedResults, pageable, idPage.getTotalElements());
     }
 
     @Override

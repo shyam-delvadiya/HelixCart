@@ -27,5 +27,9 @@ public interface CategoryRepository {
 
     boolean existsBySlugAndIdNot(String slug, UUID categoryId);
 
+    boolean existsByName(String name);
+
+    boolean existsByNameAndIdNot(String name, UUID categoryId);
+
     Page<Category> search(String query, Pageable pageable);
 }

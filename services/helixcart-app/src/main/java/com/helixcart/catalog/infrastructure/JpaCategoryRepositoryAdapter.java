@@ -71,6 +71,16 @@ class JpaCategoryRepositoryAdapter implements CategoryRepository {
     }
 
     @Override
+    public boolean existsByName(String name) {
+        return categoryRepository.existsByNameIgnoreCase(name == null ? null : name.trim());
+    }
+
+    @Override
+    public boolean existsByNameAndIdNot(String name, UUID categoryId) {
+        return categoryRepository.existsByNameIgnoreCaseAndIdNot(name == null ? null : name.trim(), categoryId);
+    }
+
+    @Override
     public Page<Category> search(String query, Pageable pageable) {
         String normalizedQuery = query == null || query.isBlank() ? null : query.trim();
         return categoryRepository.search(normalizedQuery, pageable).map(this::toDomain);
