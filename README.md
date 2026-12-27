@@ -22,11 +22,9 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ---
 
-## Current Phase: Phase 2 — Core Backend Complete
+## Current Phase: Phase 3 — Architecture Evolution In Progress
 
-Phase 1 foundation and Phase 2 core backend (Auth/Zitadel, Catalog, Inventory, Order, ArchUnit, Testcontainers flow tests, and MockMvc RBAC tests) are complete.
-
-Next planned work is **Phase 3 — Architecture Evolution** (Spring Cloud Gateway, gateway JWT validation & rate limiting, Spring Boot 4.x upgrade ADR, and service-extraction planning).
+Phase 1 (Foundation) and Phase 2 (Core Backend) are complete. Phase 3 has started with **`gateway/helixcart-gateway`** (Spring Cloud Gateway WebFlux, Zitadel edge JWT validation, correlation ID propagation, Redis rate-limiting profile), **`ADR-005`**, and **`ADR-006`** (Spring Boot 4.x migration plan).
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
@@ -173,6 +171,8 @@ All significant decisions are recorded as ADRs in `docs/adr/`:
 - [ADR-002: PostgreSQL as Primary Database](docs/adr/ADR-002-postgresql-primary-database.md)
 - [ADR-003: Redis for Caching](docs/adr/ADR-003-redis-caching.md)
 - [ADR-004: Zitadel JWT Authentication](docs/adr/ADR-004-zitadel-jwt-authentication.md)
+- [ADR-005: API Gateway and Service Extraction](docs/adr/ADR-005-api-gateway-and-service-extraction.md)
+- [ADR-006: Spring Boot 4.x Migration Plan](docs/adr/ADR-006-spring-boot-4-migration-plan.md)
 
 ---
 

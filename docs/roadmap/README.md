@@ -8,7 +8,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 |-------|------|--------|
 | 1 | Foundation | ✅ Complete |
 | 2 | Core Backend | ✅ Complete |
-| 3 | Architecture Evolution | ⬜ Planned |
+| 3 | Architecture Evolution | 🟡 In Progress |
 | 4 | Event-Driven Architecture | ⬜ Planned |
 | 5 | Infrastructure Maturity | ⬜ Planned |
 | 6 | Observability & Security | ⬜ Planned |
@@ -72,11 +72,12 @@ This directory tracks the evolution of the HelixCart platform across phases.
 **Goal:** Extract the API Gateway and begin service boundary definition.
 
 ### Objectives
-- [ ] Spring Cloud Gateway setup
-- [ ] JWT validation at gateway layer
-- [ ] Rate limiting at gateway
-- [ ] Service extraction planning (ADR required)
+- [x] Spring Cloud Gateway setup (`gateway/helixcart-gateway`, WebFlux)
+- [x] JWT validation at gateway layer (issuer + optional audience, config-gated)
+- [x] Rate limiting at gateway (Redis-backed `ratelimit` profile + `KeyResolver`)
+- [x] Service extraction planning (`ADR-005`)
 - [ ] Inter-service communication patterns defined
+- [ ] Spring Boot 4.x / Spring Cloud 2026.0 migration (`ADR-006` proposed)
 
 ---
 
