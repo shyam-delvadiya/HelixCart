@@ -55,7 +55,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 ### Objectives
 - [x] Auth module (Zitadel integration, JWT validation, RBAC) — see ADR-004
 - [ ] Catalog module (products, categories, search) — product and category slices started
-- [ ] Order module (order lifecycle, state machine)
+- [x] Order module (order lifecycle, state machine) — core slice implemented (fulfillment stock deduction deferred to Phase 4)
 - [ ] Inventory module (stock management, reservations) — stock and reservation slice started
 - [ ] OpenAPI documentation for all modules
 - [ ] Integration tests with Testcontainers

@@ -60,6 +60,18 @@ The Phase 2 Inventory slice exposes stock and reservation management:
 | `PATCH` | `/api/v1/inventory/products/{productId}/reservations` | Reserve stock |
 | `PATCH` | `/api/v1/inventory/products/{productId}/reservations/release` | Release reserved stock |
 
+### Order API
+
+The Phase 2 Order slice exposes order placement and lifecycle management:
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/api/v1/orders` | Create an order and reserve inventory |
+| `GET` | `/api/v1/orders/{orderId}` | Fetch order by ID |
+| `GET` | `/api/v1/orders/number/{orderNumber}` | Fetch order by order number |
+| `GET` | `/api/v1/orders` | Search orders by customer/status with pagination |
+| `PATCH` | `/api/v1/orders/{orderId}/status` | Transition order status (`ADMIN` only; `CANCELLED` releases stock) |
+
 ## Dependencies
 
 | Dependency | Purpose | Local Port |

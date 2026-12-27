@@ -24,9 +24,9 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ## Current Phase: Phase 2 — Core Backend In Progress
 
-Phase 1 foundation is complete. Phase 2 has Auth (Zitadel OAuth2/JWT + RBAC), Catalog, and Inventory slices implemented.
+Phase 1 foundation is complete. Phase 2 has Auth (Zitadel OAuth2/JWT + RBAC), Catalog, Inventory, and Order slices implemented.
 
-Next planned work continues **Phase 2 — Core Backend**, adding the Order module, Testcontainers integration tests, and ArchUnit module-boundary tests.
+Next planned work continues **Phase 2 — Core Backend**, adding Testcontainers integration tests, ArchUnit module-boundary tests, and catalog/inventory hardening.
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
