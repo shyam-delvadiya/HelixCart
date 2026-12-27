@@ -26,18 +26,18 @@ See `.rules/security-rules.md` for the full security policy.
 
 All third-party dependencies are kept at the latest patched release. The OWASP Dependency Check gate in CI enforces this — builds fail on any CVE with CVSS ≥ 7.0.
 
-### Key dependency versions (as of 2026-05-27)
+### Key dependency versions (as of 2026-12-27)
 
 | Dependency | Version | Managed by |
 |---|---|---|
-| Spring Boot | 3.5.14 | `pom.xml` parent |
+| Spring Boot | 3.5.16 | `pom.xml` parent *(final 3.5.x line; plan Boot 4.x migration in Phase 3)* |
 | Spring Security | via Boot BOM | auto via Spring Boot parent |
 | Spring Framework | via Boot BOM | auto via Spring Boot parent |
 | Apache Tomcat (embedded) | via Boot BOM | auto via Spring Boot parent |
 | commons-lang3 | via Boot BOM | auto via Spring Boot parent |
 | Netty | 4.1.134.Final | explicit `netty.version` property (transitive via Lettuce/Redis) |
-| PostgreSQL JDBC | 42.7.11 | explicit in `pom.xml` (not in Boot BOM) |
-| springdoc-openapi | 2.8.17 | explicit in `pom.xml` (not in Boot BOM) |
+| PostgreSQL JDBC | 42.7.15 | explicit in `pom.xml` (fixes CVE-2026-54291 and CVE-2026-134841) |
+| springdoc-openapi | 2.8.17 | explicit in `pom.xml` (latest 2.8.x for Boot 3.x) |
 
 > Spring Boot's BOM manages most transitive versions automatically when the parent is updated. Only dependencies outside the BOM (PostgreSQL JDBC, springdoc) and Netty (pinned ahead of BOM lag) require explicit version declarations.
 

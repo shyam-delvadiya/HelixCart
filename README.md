@@ -22,11 +22,11 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ---
 
-## Current Phase: Phase 2 — Core Backend In Progress
+## Current Phase: Phase 2 — Core Backend Complete
 
-Phase 1 foundation is complete. Phase 2 has Auth (Zitadel OAuth2/JWT + RBAC), Catalog, Inventory, and Order slices implemented.
+Phase 1 foundation and Phase 2 core backend (Auth/Zitadel, Catalog, Inventory, Order, ArchUnit, Testcontainers flow tests, and MockMvc RBAC tests) are complete.
 
-Next planned work continues **Phase 2 — Core Backend**, adding Testcontainers integration tests, ArchUnit module-boundary tests, and catalog/inventory hardening.
+Next planned work is **Phase 3 — Architecture Evolution** (Spring Cloud Gateway, gateway JWT validation & rate limiting, Spring Boot 4.x upgrade ADR, and service-extraction planning).
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
@@ -85,7 +85,7 @@ helixcart-platform/
 | Area | Technology | Phase |
 |------|-----------|-------|
 | Language | Java 21 | 1 |
-| Framework | Spring Boot 3.5.14 | 1 |
+| Framework | Spring Boot 3.5.16 | 1 |
 | Database | PostgreSQL 16 | 1 |
 | Cache | Redis 7 | 1 |
 | Migrations | Flyway | 1 |

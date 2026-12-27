@@ -7,7 +7,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 | Phase | Name | Status |
 |-------|------|--------|
 | 1 | Foundation | ✅ Complete |
-| 2 | Core Backend | 🟡 In Progress |
+| 2 | Core Backend | ✅ Complete |
 | 3 | Architecture Evolution | ⬜ Planned |
 | 4 | Event-Driven Architecture | ⬜ Planned |
 | 5 | Infrastructure Maturity | ⬜ Planned |
@@ -50,17 +50,18 @@ This directory tracks the evolution of the HelixCart platform across phases.
 
 **Goal:** Implement the four core domain modules with full engineering standards.
 
-**Status:** In progress as of 2026-05-31.
+**Status:** Complete as of 2026-12-27 (see `docs/learnings/phase-2-core-backend.md`).
 
 ### Objectives
 - [x] Auth module (Zitadel integration, JWT validation, RBAC) — see ADR-004
-- [ ] Catalog module (products, categories, search) — product and category slices started
+- [x] Catalog module (products, categories, search) — two-step search, duplicate-name & cycle checks
 - [x] Order module (order lifecycle, state machine) — core slice implemented (fulfillment stock deduction deferred to Phase 4)
-- [ ] Inventory module (stock management, reservations) — stock and reservation slice started
-- [ ] OpenAPI documentation for all modules
+- [x] Inventory module (stock management, reservations) — optimistic locking & V2 check constraints
+- [x] OpenAPI documentation for all modules
 - [x] Integration tests with Testcontainers (`HelixCartApplicationTest`, `HelixCartFlowIntegrationTest`)
 - [x] ArchUnit tests for module/layer boundaries (`ModuleArchitectureTest`)
-- [ ] ADRs for key design decisions (ADR-004 written)
+- [x] MockMvc security & error-handling tests (`OrderApiSecurityTest`)
+- [x] ADRs for key design decisions (ADR-004 written)
 
 **Exit Criteria:** All four modules functional, tested, documented, and observable.
 
