@@ -85,8 +85,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/v1/categories", "/api/v1/categories/**").hasRole(AuthRole.ADMIN.name())
                 .requestMatchers(HttpMethod.POST, "/api/v1/inventory", "/api/v1/inventory/**").hasRole(AuthRole.ADMIN.name())
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/inventory", "/api/v1/inventory/**").hasRole(AuthRole.ADMIN.name())
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/orders", "/api/v1/orders/**").hasRole(AuthRole.ADMIN.name())
 
-                // Domain reads — any authenticated user may read catalog and inventory state
+                // Authenticated customers and admins may place orders
+                .requestMatchers(HttpMethod.POST, "/api/v1/orders").authenticated()
+
+                // Domain reads — any authenticated user may read catalog, inventory, and order state
                 .requestMatchers(HttpMethod.GET, "/api/v1/**").authenticated()
 
                 // All future endpoints require authentication unless explicitly opened above
