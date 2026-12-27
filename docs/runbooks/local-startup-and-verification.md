@@ -57,7 +57,19 @@ Start the HelixCart stack locally and verify that the application can connect to
    request expires or the local Zitadel data is reset. Start from the console URL
    instead.
 
-3. Run the application:
+3. Optional: start local Kafka (KRaft, single-node without ZooKeeper) for Phase 4 outbox relay:
+
+   ```bash
+   docker compose -f infrastructure/docker/docker-compose.yml --profile messaging up -d
+   ```
+
+   Set `HELIXCART_KAFKA_ENABLED=true` in `services/helixcart-app/.env` to activate
+   `KafkaEventPublisher` and the scheduled `OutboxRelayService` polling
+   `outbox_events` and publishing to `helixcart.order.events` (DLQ:
+   `helixcart.dlq.events`). When disabled (default), domain events are still
+   persisted atomically in PostgreSQL as `PENDING`.
+
+4. Run the application:
 
    ```bash
    cd services/helixcart-app
@@ -67,7 +79,7 @@ Start the HelixCart stack locally and verify that the application can connect to
 
    The `local` profile automatically imports `optional:file:.env[.properties]`.
 
-4. Build the production image:
+5. Build the production image:
 
    ```bash
    cd services/helixcart-app
@@ -119,6 +131,12 @@ When enabling JWT validation with `HELIXCART_AUTH_JWT_ENABLED=true`:
    `aud` claim validation. Issuer (`iss`) validation is always enforced when
    `ZITADEL_ISSUER_URI` is set, even alongside `ZITADEL_JWKS_URI`.
 
+When the `messaging` profile is running, verify Kafka broker readiness:
+
+```bash
+docker exec helixcart-kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 | head -n 5
+```
+
 ## Rollback
 
 Stop the application process with `Ctrl+C`, then stop local infrastructure:
@@ -127,8 +145,8 @@ Stop the application process with `Ctrl+C`, then stop local infrastructure:
 docker compose -f infrastructure/docker/docker-compose.yml down
 ```
 
-Use `down -v` only when local PostgreSQL, Redis, or Zitadel data should be deleted.
+Use `down -v` only when local PostgreSQL, Redis, Zitadel, or Kafka data should be deleted.
 
 ## Escalation
 
-If health is not `UP`, check application logs first. Common causes are Docker not running, ports `5432`, `6379`, `8080`, or `8081` already being used, or local `.env` values not matching Docker Compose credentials. If Zitadel returns `Instance not found`, confirm you are accessing it via `http://localhost:8081` (not `127.0.0.1:8081`). If Login V2 fails to persist sessions over plain HTTP, verify `NODE_ENV=test` is set on `zitadel-login`.
+If health is not `UP`, check application logs first. Common causes are Docker not running, ports `5432`, `6379`, `8080`, `8081`, or `9092` already being used, or local `.env` values not matching Docker Compose credentials. If Zitadel returns `Instance not found`, confirm you are accessing it via `http://localhost:8081` (not `127.0.0.1:8081`). If Login V2 fails to persist sessions over plain HTTP, verify `NODE_ENV=test` is set on `zitadel-login`.
