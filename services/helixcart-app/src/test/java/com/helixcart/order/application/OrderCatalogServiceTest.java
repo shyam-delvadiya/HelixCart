@@ -88,7 +88,7 @@ class OrderCatalogServiceTest {
     @Test
     void create_withInactiveProduct_throwsProductNotAvailable() {
         UUID productId = UUID.randomUUID();
-        Product inactiveProduct = product(productId, "SKU-002", "Archived Item", BigDecimal.TEN, ProductStatus.DRAFT);
+        Product inactiveProduct = product(productId, "SKU-002", "Archived Item", BigDecimal.TEN, ProductStatus.INACTIVE);
         when(productCatalog.get(productId)).thenReturn(inactiveProduct);
 
         CreateOrderCommand command = new CreateOrderCommand(
