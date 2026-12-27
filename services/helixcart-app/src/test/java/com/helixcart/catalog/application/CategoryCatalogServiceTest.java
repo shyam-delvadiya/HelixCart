@@ -78,6 +78,28 @@ class CategoryCatalogServiceTest {
         assertThat(child.parent().slug()).isEqualTo("accessories");
     }
 
+    @Test
+    void create_withDuplicateName_throwsBusinessException() {
+        service.create(command("Keyboards", "keyboards", null));
+
+        assertThatThrownBy(() -> service.create(command("keyboards", "keyboards-2", null)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Category name already exists");
+    }
+
+    @Test
+    void update_withDescendantAsParent_throwsCycleException() {
+        Category root = service.create(command("Electronics", "electronics", null));
+        Category child = service.create(command("Peripherals", "peripherals", root.id()));
+        Category grandchild = service.create(command("Keyboards", "keyboards", child.id()));
+
+        assertThatThrownBy(() -> service.update(
+                root.id(),
+                command("Electronics", "electronics", grandchild.id())))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Category hierarchy cannot contain cycles");
+    }
+
     private CategoryCommand command(String name, String slug, UUID parentId) {
         return new CategoryCommand(name, slug, "Category description", parentId);
     }
@@ -137,6 +159,19 @@ class CategoryCatalogServiceTest {
         public boolean existsBySlugAndIdNot(String slug, UUID categoryId) {
             return categories.values().stream()
                     .anyMatch(category -> category.slug().equalsIgnoreCase(slug)
+                            && !category.id().equals(categoryId));
+        }
+
+        @Override
+        public boolean existsByName(String name) {
+            return categories.values().stream()
+                    .anyMatch(category -> category.name().equalsIgnoreCase(name));
+        }
+
+        @Override
+        public boolean existsByNameAndIdNot(String name, UUID categoryId) {
+            return categories.values().stream()
+                    .anyMatch(category -> category.name().equalsIgnoreCase(name)
                             && !category.id().equals(categoryId));
         }
 
