@@ -89,6 +89,12 @@
             <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
 
+        <!-- ===== Messaging / Kafka (Phase 4) ===== -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
         <!-- ===== Actuator / Observability ===== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

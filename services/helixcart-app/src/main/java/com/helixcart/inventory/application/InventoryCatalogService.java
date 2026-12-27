@@ -104,6 +104,25 @@ public class InventoryCatalogService implements InventoryCatalog {
                 item.reorderThreshold());
     }
 
+    @Override
+    @Transactional
+    public InventoryItem deductReserved(UUID productId, int quantity) {
+        if (quantity <= 0) {
+            throw new BusinessException("INVALID_DEDUCTION_QUANTITY", "Deduction quantity must be greater than zero");
+        }
+        InventoryItem item = getByProduct(productId);
+        if (quantity > item.quantityReserved()) {
+            throw new BusinessException(
+                    "DEDUCTION_EXCEEDS_RESERVED_QUANTITY",
+                    "Deduction quantity cannot exceed reserved quantity");
+        }
+        return inventoryRepository.update(
+                productId,
+                item.quantityOnHand() - quantity,
+                item.quantityReserved() - quantity,
+                item.reorderThreshold());
+    }
+
     private void ensureProductExists(UUID productId) {
         productCatalog.get(productId);
     }

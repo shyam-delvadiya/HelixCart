@@ -98,6 +98,40 @@ class InventoryCatalogServiceTest {
                 .hasMessage("Reserved quantity cannot exceed stock on hand");
     }
 
+    @Test
+    void deductReserved_withReservedStock_decreasesOnHandAndReserved() {
+        UUID productId = existingProduct();
+        service.create(command(productId, 10, 2));
+        service.reserve(productId, 6);
+
+        InventoryItem item = service.deductReserved(productId, 4);
+
+        assertThat(item.quantityOnHand()).isEqualTo(6);
+        assertThat(item.quantityReserved()).isEqualTo(2);
+        assertThat(item.quantityAvailable()).isEqualTo(4);
+    }
+
+    @Test
+    void deductReserved_withQuantityGreaterThanReserved_throwsBusinessException() {
+        UUID productId = existingProduct();
+        service.create(command(productId, 10, 2));
+        service.reserve(productId, 2);
+
+        assertThatThrownBy(() -> service.deductReserved(productId, 3))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Deduction quantity cannot exceed reserved quantity");
+    }
+
+    @Test
+    void deductReserved_withNonPositiveQuantity_throwsBusinessException() {
+        UUID productId = existingProduct();
+        service.create(command(productId, 10, 2));
+
+        assertThatThrownBy(() -> service.deductReserved(productId, 0))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Deduction quantity must be greater than zero");
+    }
+
     private UUID existingProduct() {
         UUID productId = UUID.randomUUID();
         productCatalog.add(new Product(

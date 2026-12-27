@@ -7,6 +7,10 @@ import com.helixcart.catalog.application.ProductCommand;
 import com.helixcart.catalog.domain.Category;
 import com.helixcart.catalog.domain.Product;
 import com.helixcart.catalog.domain.ProductStatus;
+import com.helixcart.common.events.application.IdempotencyGuard;
+import com.helixcart.common.events.application.OutboxEventRepository;
+import com.helixcart.common.events.domain.OutboxEvent;
+import com.helixcart.common.events.domain.OutboxStatus;
 import com.helixcart.common.exception.BusinessException;
 import com.helixcart.inventory.application.InventoryCatalog;
 import com.helixcart.inventory.application.InventoryCommand;
@@ -41,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * End-to-end backend flow integration test backed by Testcontainers PostgreSQL
- * and Redis with full Flyway migrations (V1 + V2).
+ * and Redis with full Flyway migrations (V1 + V2 + V3).
  */
 @SpringBootTest
 @Testcontainers
@@ -81,6 +85,12 @@ class HelixCartFlowIntegrationTest {
 
     @Autowired
     private OrderCatalog orderCatalog;
+
+    @Autowired
+    private OutboxEventRepository outboxEventRepository;
+
+    @Autowired
+    private IdempotencyGuard idempotencyGuard;
 
     @Test
     void fullCommerceFlow_persistsReservesSearchesAndReleasesStock() {
@@ -155,5 +165,35 @@ class HelixCartFlowIntegrationTest {
         InventoryItem afterRelease = inventoryCatalog.getByProduct(product.id());
         assertThat(afterRelease.quantityReserved()).isEqualTo(0);
         assertThat(afterRelease.quantityAvailable()).isEqualTo(10);
+
+        List<OutboxEvent> cancelledOrderEvents = outboxEventRepository.findByAggregate("order", order.id());
+        assertThat(cancelledOrderEvents)
+                .extracting(OutboxEvent::eventType)
+                .containsExactly("order.created.v1", "order.cancelled.v1");
+        assertThat(cancelledOrderEvents)
+                .allMatch(event -> event.status() == OutboxStatus.PENDING);
+
+        Order shippedOrder = orderCatalog.create(new CreateOrderCommand(
+                customerId,
+                "USD",
+                "Shipment deduction test",
+                List.of(new OrderItemCommand(product.id(), 4))));
+        orderCatalog.transitionStatus(shippedOrder.id(), OrderStatus.CONFIRMED);
+        orderCatalog.transitionStatus(shippedOrder.id(), OrderStatus.SHIPPED);
+
+        InventoryItem afterShipment = inventoryCatalog.getByProduct(product.id());
+        assertThat(afterShipment.quantityOnHand()).isEqualTo(6);
+        assertThat(afterShipment.quantityReserved()).isEqualTo(0);
+        assertThat(afterShipment.quantityAvailable()).isEqualTo(6);
+
+        List<OutboxEvent> shippedOrderEvents = outboxEventRepository.findByAggregate("order", shippedOrder.id());
+        assertThat(shippedOrderEvents)
+                .extracting(OutboxEvent::eventType)
+                .containsExactly("order.created.v1", "order.confirmed.v1", "order.shipped.v1");
+
+        UUID eventId = shippedOrderEvents.get(0).id();
+        assertThat(idempotencyGuard.tryClaim(eventId, "fulfillment-group", "order.created.v1")).isTrue();
+        assertThat(idempotencyGuard.tryClaim(eventId, "fulfillment-group", "order.created.v1")).isFalse();
+        assertThat(idempotencyGuard.tryClaim(eventId, "notification-group", "order.created.v1")).isTrue();
     }
 }

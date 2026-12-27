@@ -70,7 +70,7 @@ The Phase 2 Order slice exposes order placement and lifecycle management:
 | `GET` | `/api/v1/orders/{orderId}` | Fetch order by ID |
 | `GET` | `/api/v1/orders/number/{orderNumber}` | Fetch order by order number |
 | `GET` | `/api/v1/orders` | Search orders by customer/status with pagination |
-| `PATCH` | `/api/v1/orders/{orderId}/status` | Transition order status (`ADMIN` only; `CANCELLED` releases stock) |
+| `PATCH` | `/api/v1/orders/{orderId}/status` | Transition order status (`ADMIN` only; `CANCELLED` releases stock, `SHIPPED` deducts reserved stock, emits outbox events) |
 
 ## Dependencies
 
@@ -78,6 +78,7 @@ The Phase 2 Order slice exposes order placement and lifecycle management:
 |-----------|---------|-----------|
 | PostgreSQL 16 | Primary database | 5432 |
 | Redis 7 | Cache and session store | 6379 |
+| Kafka (KRaft, optional) | Event broker (`--profile messaging`) | 9092 |
 
 ## Configuration
 
@@ -94,6 +95,8 @@ Key variables:
 | `REDIS_PORT` | `6379` | Redis port |
 | `SPRING_PROFILES_ACTIVE` | `local` | Active Spring profile |
 | `SERVER_PORT` | `8080` | HTTP port |
+| `HELIXCART_KAFKA_ENABLED` | `false` | Enables Kafka outbox relay & scheduler |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka broker address |
 
 ### CI Secrets
 

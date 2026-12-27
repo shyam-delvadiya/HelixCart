@@ -21,4 +21,6 @@ public interface InventoryCatalog {
     InventoryItem reserve(UUID productId, int quantity);
 
     InventoryItem release(UUID productId, int quantity);
+
+    InventoryItem deductReserved(UUID productId, int quantity);
 }

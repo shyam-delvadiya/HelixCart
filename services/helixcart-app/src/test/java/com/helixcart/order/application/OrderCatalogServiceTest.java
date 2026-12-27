@@ -3,6 +3,7 @@ package com.helixcart.order.application;
 import com.helixcart.catalog.application.ProductCatalog;
 import com.helixcart.catalog.domain.Product;
 import com.helixcart.catalog.domain.ProductStatus;
+import com.helixcart.common.events.application.OutboxEventWriter;
 import com.helixcart.common.exception.BusinessException;
 import com.helixcart.common.exception.ResourceNotFoundException;
 import com.helixcart.inventory.application.InventoryCatalog;
@@ -19,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -27,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,11 +46,14 @@ class OrderCatalogServiceTest {
     @Mock
     private InventoryCatalog inventoryCatalog;
 
+    @Mock
+    private OutboxEventWriter outboxEventWriter;
+
     private OrderCatalogService service;
 
     @BeforeEach
     void setUp() {
-        service = new OrderCatalogService(orderRepository, productCatalog, inventoryCatalog);
+        service = new OrderCatalogService(orderRepository, productCatalog, inventoryCatalog, outboxEventWriter);
     }
 
     @Test
@@ -83,6 +89,17 @@ class OrderCatalogServiceTest {
         assertThat(saved.items().get(0).quantity()).isEqualTo(3);
         assertThat(saved.items().get(0).sku()).isEqualTo("SKU-001");
         assertThat(created.totalAmount()).isEqualByComparingTo("76.50");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> payloadCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(outboxEventWriter).recordEvent(
+                eq("order"),
+                eq(created.id()),
+                eq("order.created.v1"),
+                eq("order"),
+                payloadCaptor.capture());
+        assertThat(payloadCaptor.getValue()).containsEntry("status", "PENDING");
+        assertThat(payloadCaptor.getValue()).containsEntry("currency", "EUR");
     }
 
     @Test
@@ -103,6 +120,7 @@ class OrderCatalogServiceTest {
 
         verify(inventoryCatalog, never()).reserve(any(), anyInt());
         verify(orderRepository, never()).save(any());
+        verify(outboxEventWriter, never()).recordEvent(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -141,7 +159,14 @@ class OrderCatalogServiceTest {
 
         assertThat(result.status()).isEqualTo(OrderStatus.CANCELLED);
         verify(inventoryCatalog).release(productId, 2);
+        verify(inventoryCatalog, never()).deductReserved(any(), anyInt());
         verify(orderRepository).updateStatus(orderId, OrderStatus.CANCELLED);
+        verify(outboxEventWriter).recordEvent(
+                eq("order"),
+                eq(orderId),
+                eq("order.cancelled.v1"),
+                eq("order"),
+                any());
     }
 
     @Test
@@ -158,6 +183,41 @@ class OrderCatalogServiceTest {
 
         assertThat(result.status()).isEqualTo(OrderStatus.CONFIRMED);
         verify(inventoryCatalog, never()).release(any(), anyInt());
+        verify(inventoryCatalog, never()).deductReserved(any(), anyInt());
+        verify(outboxEventWriter).recordEvent(
+                eq("order"),
+                eq(orderId),
+                eq("order.confirmed.v1"),
+                eq("order"),
+                any());
+    }
+
+    @Test
+    void transitionStatus_fromConfirmedToShipped_deductsReservedInventoryAndRecordsEvent() {
+        UUID orderId = UUID.randomUUID();
+        UUID productId = UUID.randomUUID();
+        Order existing = existingOrder(orderId, productId, 2, OrderStatus.CONFIRMED);
+        Order shipped = existingOrder(orderId, productId, 2, OrderStatus.SHIPPED);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(existing));
+        when(orderRepository.updateStatus(orderId, OrderStatus.SHIPPED)).thenReturn(shipped);
+
+        Order result = service.transitionStatus(orderId, OrderStatus.SHIPPED);
+
+        assertThat(result.status()).isEqualTo(OrderStatus.SHIPPED);
+        verify(inventoryCatalog).deductReserved(productId, 2);
+        verify(inventoryCatalog, never()).release(any(), anyInt());
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> payloadCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(outboxEventWriter).recordEvent(
+                eq("order"),
+                eq(orderId),
+                eq("order.shipped.v1"),
+                eq("order"),
+                payloadCaptor.capture());
+        assertThat(payloadCaptor.getValue()).containsEntry("previousStatus", "CONFIRMED");
+        assertThat(payloadCaptor.getValue()).containsEntry("status", "SHIPPED");
     }
 
     @Test
@@ -173,6 +233,7 @@ class OrderCatalogServiceTest {
                 .hasMessageContaining("Cannot transition order from PENDING to DELIVERED");
 
         verify(orderRepository, never()).updateStatus(any(), any());
+        verify(outboxEventWriter, never()).recordEvent(any(), any(), any(), any(), any());
     }
 
     @Test

@@ -48,6 +48,23 @@ spring:
   cache:
     type: redis
 
+  # ===== Kafka (Phase 4 — Event-Driven Architecture) =====
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      retries: 3
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:helixcart-app}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
 # ===== Server =====
 server:
   port: ${SERVER_PORT:8080}
@@ -93,7 +110,7 @@ logging:
     org.hibernate.SQL: WARN
   config: classpath:logback-spring.xml
 
-# ===== HelixCart Auth =====
+# ===== HelixCart Auth & Events =====
 helixcart:
   auth:
     jwt:
@@ -103,3 +120,13 @@ helixcart:
       audience: ${HELIXCART_AUTH_AUDIENCE:}
       principal-claim: ${HELIXCART_AUTH_PRINCIPAL_CLAIM:sub}
       roles-claim: ${HELIXCART_AUTH_ROLES_CLAIM:urn:zitadel:iam:org:project:roles}
+  events:
+    kafka:
+      enabled: ${HELIXCART_KAFKA_ENABLED:false}
+      topic-prefix: ${HELIXCART_KAFKA_TOPIC_PREFIX:helixcart}
+      dlq-topic: ${HELIXCART_KAFKA_DLQ_TOPIC:helixcart.dlq.events}
+      max-retries: ${HELIXCART_OUTBOX_MAX_RETRIES:5}
+      poll-delay-ms: ${HELIXCART_OUTBOX_POLL_DELAY_MS:2000}
+      base-backoff-seconds: ${HELIXCART_OUTBOX_BASE_BACKOFF_SECONDS:2}
+      max-backoff-seconds: ${HELIXCART_OUTBOX_MAX_BACKOFF_SECONDS:300}
+      batch-size: ${HELIXCART_OUTBOX_BATCH_SIZE:50}
