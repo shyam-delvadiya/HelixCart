@@ -55,7 +55,7 @@ Modules communicate through well-defined interfaces — never by directly access
 
 | Module | Status |
 |--------|--------|
-| auth | Planned for Phase 2 |
+| auth | Phase 2 slice implemented: Zitadel OAuth2 resource server, JWT converter, RBAC policies, ADR-004, tests |
 | catalog | Product and category slice in progress: domain, application services, JPA adapters, REST APIs, OpenAPI metadata, tests |
 | order | Planned for Phase 2 |
 | inventory | Stock and reservation slice in progress: domain, application service, JPA adapter, REST API, OpenAPI metadata, tests |

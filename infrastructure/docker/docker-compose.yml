@@ -4,14 +4,16 @@
 # The application itself is run from your IDE or via `./mvnw spring-boot:run`.
 #
 # Usage:
-#   Start infrastructure:  docker compose up -d
-#   Stop infrastructure:   docker compose down
-#   Reset data:            docker compose down -v
+#   Start infrastructure:  docker compose -f infrastructure/docker/docker-compose.yml up -d
+#   Start with Zitadel:    docker compose -f infrastructure/docker/docker-compose.yml --profile identity up -d
+#   Stop infrastructure:   docker compose -f infrastructure/docker/docker-compose.yml down
+#   Reset data:            docker compose -f infrastructure/docker/docker-compose.yml down -v
 #
 # Services:
 #   - PostgreSQL 16  → localhost:5432
 #   - Redis 7        → localhost:6379
-#   - pgAdmin        → http://localhost:5050  (optional, for DB inspection)
+#   - pgAdmin        → http://localhost:5050  (optional, profile: tools)
+#   - Zitadel        → http://localhost:8081  (optional, profile: identity)
 
 services:
 
@@ -75,12 +77,186 @@ services:
     profiles:
       - tools  # Only starts with: docker compose --profile tools up -d
 
+  # ===== Zitadel Proxy (optional identity profile) =====
+  # Routes Zitadel API and Login UI behind the same localhost origin.
+  zitadel-proxy:
+    image: traefik:v3.6.8
+    container_name: helixcart-zitadel-proxy
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=helixcart-network
+      - --entrypoints.web.address=:80
+      - --api.dashboard=false
+      - --api.insecure=false
+      - --ping=true
+      - --ping.entrypoint=web
+      - --log.level=INFO
+    ports:
+      - "8081:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      zitadel:
+        condition: service_healthy
+      zitadel-login:
+        condition: service_healthy
+    networks:
+      - helixcart-network
+    profiles:
+      - identity
+
+  # ===== Zitadel PostgreSQL (optional identity profile) =====
+  # Dedicated DB for Zitadel so HelixCart app schema remains isolated.
+  zitadel-postgres:
+    image: postgres:17-alpine
+    container_name: helixcart-zitadel-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zitadel
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: ${ZITADEL_DB_ADMIN_PASSWORD:-postgres}
+    volumes:
+      - zitadel_postgres_v3_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d zitadel"]
+      interval: 10s
+      timeout: 30s
+      retries: 5
+      start_period: 20s
+    networks:
+      - helixcart-network
+    profiles:
+      - identity
+
+  # ===== Zitadel (optional identity profile) =====
+  # Local identity provider for Phase 2 JWT/RBAC verification.
+  # Access console through the proxy:
+  #   http://localhost:8081/ui/console?login_hint=helixcart-admin@helixcart.localhost
+  #
+  # Note: ZITADEL_FIRSTINSTANCE_* and ZITADEL_DEFAULTINSTANCE_* only apply
+  # during first DB initialization. Changing them later requires either
+  # updating via the Console/API or resetting volumes (`down -v`).
+  zitadel:
+    image: ghcr.io/zitadel/zitadel:v4.15.0
+    container_name: helixcart-zitadel
+    user: "0"
+    restart: unless-stopped
+    command:
+      - start-from-init
+      - --masterkey
+      - ${ZITADEL_MASTERKEY:-MasterkeyNeedsToHave32Characters}
+      - --tlsMode
+      - disabled
+    environment:
+      ZITADEL_EXTERNALDOMAIN: localhost
+      ZITADEL_EXTERNALPORT: 8081
+      ZITADEL_EXTERNALSECURE: "false"
+      ZITADEL_TLS_ENABLED: "false"
+      ZITADEL_LOGSTORE_ACCESS_STDOUT_ENABLED: "true"
+
+      ZITADEL_DATABASE_POSTGRES_DSN: postgresql://root:${ZITADEL_DB_ADMIN_PASSWORD:-postgres}@helixcart-zitadel-postgres:5432/zitadel?sslmode=disable
+
+      ZITADEL_FIRSTINSTANCE_ORG_NAME: HelixCart
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: ${ZITADEL_ADMIN_USERNAME:-helixcart-admin}
+      # Must meet complexity policy: 8+ chars, upper, lower, digit, symbol
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: ${ZITADEL_ADMIN_PASSWORD:-HelixCart123!}
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: "false"
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_EMAIL_ADDRESS: ${ZITADEL_ADMIN_EMAIL:-admin@helixcart.local}
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_EMAIL_VERIFIED: "true"
+
+      ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH: /zitadel/bootstrap/login-client.pat
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME: login-client
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME: HelixCart local login client
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE: ${ZITADEL_LOGIN_CLIENT_PAT_EXPIRATION:-2099-01-01T00:00:00Z}
+
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://localhost:8081/ui/v2/login/
+      ZITADEL_OIDC_DEFAULTLOGINURLV2: http://localhost:8081/ui/v2/login/login?authRequest=
+      ZITADEL_OIDC_DEFAULTLOGOUTURLV2: http://localhost:8081/ui/v2/login/logout?post_logout_redirect=
+      ZITADEL_SAML_DEFAULTLOGINURLV2: http://localhost:8081/ui/v2/login/login?samlRequest=
+    depends_on:
+      zitadel-postgres:
+        condition: service_healthy
+    volumes:
+      - zitadel_bootstrap_v2:/zitadel/bootstrap:rw
+    healthcheck:
+      test: ["CMD", "/app/zitadel", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - helixcart-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=helixcart-network
+      - traefik.http.services.zitadel-api.loadbalancer.server.port=8080
+      - traefik.http.services.zitadel-api.loadbalancer.server.scheme=h2c
+      - traefik.http.routers.zitadel-api.rule=Host(`localhost`) && !PathPrefix(`/ui/v2/login`) && !Path(`/`)
+      - traefik.http.routers.zitadel-api.entrypoints=web
+      - traefik.http.routers.zitadel-api.service=zitadel-api
+      - traefik.http.routers.zitadel-api.priority=100
+    profiles:
+      - identity
+
+  # ===== Zitadel Login UI (optional identity profile) =====
+  # Required by Zitadel v4 when Login V2 is enabled.
+  zitadel-login:
+    image: ghcr.io/zitadel/zitadel-login:v4.15.0
+    container_name: helixcart-zitadel-login
+    user: "0"
+    restart: unless-stopped
+    environment:
+      ZITADEL_API_URL: http://helixcart-zitadel:8080
+      NEXT_PUBLIC_BASE_PATH: /ui/v2/login
+      ZITADEL_SERVICE_USER_TOKEN_FILE: /zitadel/bootstrap/login-client.pat
+      ZITADEL_SESSION_COOKIE_SECRET: ${ZITADEL_SESSION_COOKIE_SECRET:-LocalDevSessionCookieSecret32Chars!}
+      CUSTOM_REQUEST_HEADERS: Host:localhost,X-Forwarded-Proto:http
+      # Required for plain-HTTP local dev so session cookies are not marked Secure-only (zitadel#11019)
+      NODE_ENV: test
+    volumes:
+      - zitadel_bootstrap_v2:/zitadel/bootstrap:ro
+    depends_on:
+      zitadel:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/bin/sh", "-c", "node /app/healthcheck.mjs http://localhost:3000/ui/v2/login/healthy"]
+      interval: 10s
+      timeout: 30s
+      retries: 12
+      start_period: 20s
+    networks:
+      - helixcart-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=helixcart-network
+      - traefik.http.services.zitadel-login.loadbalancer.server.port=3000
+      - traefik.http.middlewares.zitadel-root-rewrite.replacepath.path=/ui/v2/login/
+      - traefik.http.routers.zitadel-root.rule=Host(`localhost`) && Path(`/`)
+      - traefik.http.routers.zitadel-root.entrypoints=web
+      - traefik.http.routers.zitadel-root.middlewares=zitadel-root-rewrite
+      - traefik.http.routers.zitadel-root.service=zitadel-login
+      - traefik.http.routers.zitadel-root.priority=400
+      - traefik.http.routers.zitadel-login.rule=Host(`localhost`) && PathPrefix(`/ui/v2/login`)
+      - traefik.http.routers.zitadel-login.entrypoints=web
+      - traefik.http.routers.zitadel-login.service=zitadel-login
+      - traefik.http.routers.zitadel-login.priority=250
+    profiles:
+      - identity
+
 volumes:
   postgres_data:
     driver: local
   redis_data:
     driver: local
+  zitadel_postgres_v3_data:
+    driver: local
+  zitadel_bootstrap_v2:
+    driver: local
 
 networks:
   helixcart-network:
+    name: helixcart-network
     driver: bridge

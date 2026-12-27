@@ -24,9 +24,9 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ## Current Phase: Phase 2 — Core Backend In Progress
 
-Phase 1 foundation is complete. Phase 2 has started with Catalog and Inventory slices: domain models, application services, JPA persistence adapters, REST APIs, OpenAPI metadata, and focused service tests.
+Phase 1 foundation is complete. Phase 2 has Auth (Zitadel OAuth2/JWT + RBAC), Catalog, and Inventory slices implemented.
 
-Next planned work continues **Phase 2 — Core Backend**, adding Auth and Order modules and hardening module-boundary tests.
+Next planned work continues **Phase 2 — Core Backend**, adding the Order module, Testcontainers integration tests, and ArchUnit module-boundary tests.
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
@@ -172,6 +172,7 @@ All significant decisions are recorded as ADRs in `docs/adr/`:
 - [ADR-001: Modular Monolith](docs/adr/ADR-001-modular-monolith.md)
 - [ADR-002: PostgreSQL as Primary Database](docs/adr/ADR-002-postgresql-primary-database.md)
 - [ADR-003: Redis for Caching](docs/adr/ADR-003-redis-caching.md)
+- [ADR-004: Zitadel JWT Authentication](docs/adr/ADR-004-zitadel-jwt-authentication.md)
 
 ---
 
