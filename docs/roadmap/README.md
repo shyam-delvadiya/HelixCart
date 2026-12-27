@@ -58,8 +58,8 @@ This directory tracks the evolution of the HelixCart platform across phases.
 - [x] Order module (order lifecycle, state machine) — core slice implemented (fulfillment stock deduction deferred to Phase 4)
 - [ ] Inventory module (stock management, reservations) — stock and reservation slice started
 - [ ] OpenAPI documentation for all modules
-- [ ] Integration tests with Testcontainers
-- [ ] ArchUnit tests for module/layer boundaries
+- [x] Integration tests with Testcontainers (`HelixCartApplicationTest`, `HelixCartFlowIntegrationTest`)
+- [x] ArchUnit tests for module/layer boundaries (`ModuleArchitectureTest`)
 - [ ] ADRs for key design decisions (ADR-004 written)
 
 **Exit Criteria:** All four modules functional, tested, documented, and observable.
