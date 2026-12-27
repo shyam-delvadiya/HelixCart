@@ -48,15 +48,6 @@ spring:
   cache:
     type: redis
 
-  # ===== Security / OAuth2 =====
-  # Phase 2: Uncomment and configure Zitadel JWKS endpoint
-  # security:
-  #   oauth2:
-  #     resourceserver:
-  #       jwt:
-  #         issuer-uri: ${ZITADEL_ISSUER_URI}
-  #         jwk-set-uri: ${ZITADEL_JWKS_URI}
-
 # ===== Server =====
 server:
   port: ${SERVER_PORT:8080}
@@ -101,3 +92,14 @@ logging:
     org.springframework.security: WARN
     org.hibernate.SQL: WARN
   config: classpath:logback-spring.xml
+
+# ===== HelixCart Auth =====
+helixcart:
+  auth:
+    jwt:
+      enabled: ${HELIXCART_AUTH_JWT_ENABLED:false}
+      issuer-uri: ${ZITADEL_ISSUER_URI:}
+      jwk-set-uri: ${ZITADEL_JWKS_URI:}
+      audience: ${HELIXCART_AUTH_AUDIENCE:}
+      principal-claim: ${HELIXCART_AUTH_PRINCIPAL_CLAIM:sub}
+      roles-claim: ${HELIXCART_AUTH_ROLES_CLAIM:urn:zitadel:iam:org:project:roles}
