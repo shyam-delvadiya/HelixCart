@@ -86,5 +86,5 @@ See `docs/adr/` for the decision records behind each evolution step.
 ## Architecture Diagrams
 
 - `diagrams/phase1-modular-monolith.md` — Base modular monolith architecture
-- `diagrams/phase3-gateway.md` — Target architecture for Phase 3 (planned)
+- `diagrams/phase3-gateway.md` — Phase 3 API Gateway architecture
 - `diagrams/phase5-microservices.md` — Long-term target (planned)

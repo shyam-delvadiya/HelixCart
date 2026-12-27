@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: helixcart-gateway
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: catalog-products
+              uri: ${HELIXCART_CATALOG_URI:${HELIXCART_APP_URI:http://localhost:8080}}
+              predicates:
+                - Path=/api/v1/products,/api/v1/products/**
+
+            - id: catalog-categories
+              uri: ${HELIXCART_CATALOG_URI:${HELIXCART_APP_URI:http://localhost:8080}}
+              predicates:
+                - Path=/api/v1/categories,/api/v1/categories/**
+
+            - id: inventory
+              uri: ${HELIXCART_INVENTORY_URI:${HELIXCART_APP_URI:http://localhost:8080}}
+              predicates:
+                - Path=/api/v1/inventory,/api/v1/inventory/**
+
+            - id: orders
+              uri: ${HELIXCART_ORDER_URI:${HELIXCART_APP_URI:http://localhost:8080}}
+              predicates:
+                - Path=/api/v1/orders,/api/v1/orders/**
+
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,info,metrics,gateway
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+    gateway:
+      access: read-only
+  health:
+    redis:
+      enabled: false
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${SPRING_PROFILES_ACTIVE:local}
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.helixcart: ${APP_LOG_LEVEL:DEBUG}
+  config: classpath:logback-spring.xml
+
+helixcart:
+  gateway:
+    auth:
+      jwt:
+        enabled: ${HELIXCART_GATEWAY_JWT_ENABLED:false}
+        issuer-uri: ${ZITADEL_ISSUER_URI:}
+        jwk-set-uri: ${ZITADEL_JWKS_URI:}
+        audience: ${HELIXCART_AUTH_AUDIENCE:}

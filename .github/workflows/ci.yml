@@ -96,6 +96,51 @@ jobs:
           path: services/helixcart-app/target/surefire-reports/
           retention-days: 7
 
+  # ===== Build & Test (API Gateway) =====
+  build-gateway:
+    name: Build & Test (Gateway)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build and run gateway tests
+        working-directory: gateway/helixcart-gateway
+        run: ./mvnw verify
+        env:
+          SPRING_PROFILES_ACTIVE: test
+
+      - name: Report failed gateway tests
+        if: failure()
+        run: |
+          python3 - <<'EOF'
+          import glob, xml.etree.ElementTree as ET
+          for path in sorted(glob.glob("gateway/helixcart-gateway/target/surefire-reports/TEST-*.xml")):
+              root = ET.parse(path).getroot()
+              for tc in root.findall("testcase"):
+                  for tag in ("failure", "error"):
+                      el = tc.find(tag)
+                      if el is not None:
+                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
+                          print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
+          EOF
+
+      - name: Upload gateway test results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gateway-test-results
+          path: gateway/helixcart-gateway/target/surefire-reports/
+          retention-days: 7
+
   # ===== Static Analysis (SAST) =====
   sast:
     name: Static Analysis (Semgrep)
