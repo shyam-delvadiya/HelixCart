@@ -140,7 +140,7 @@ class HelixCartFlowIntegrationTest {
 
         assertThatThrownBy(() -> inventoryCatalog.adjustStock(product.id(), 2))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("less than reserved");
+                .hasMessage("Reserved quantity cannot exceed stock on hand");
 
         Page<Order> customerOrders = orderCatalog.search(
                 customerId,

@@ -61,7 +61,7 @@ public class InventoryCatalogService implements InventoryCatalog {
         if (quantityOnHand < item.quantityReserved()) {
             throw new BusinessException(
                     "RESERVED_QUANTITY_EXCEEDS_STOCK",
-                    "Quantity on hand cannot be less than reserved quantity");
+                    "Reserved quantity cannot exceed stock on hand");
         }
         return inventoryRepository.update(
                 productId,
