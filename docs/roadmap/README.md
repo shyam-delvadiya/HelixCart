@@ -76,7 +76,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 - [x] JWT validation at gateway layer (issuer + optional audience, config-gated)
 - [x] Rate limiting at gateway (Redis-backed `ratelimit` profile + `KeyResolver`)
 - [x] Service extraction planning (`ADR-005`)
-- [ ] Inter-service communication patterns defined
+- [x] Inter-service communication patterns defined (`ADR-007`)
 - [ ] Spring Boot 4.x / Spring Cloud 2026.0 migration (`ADR-006` proposed)
 
 ---
