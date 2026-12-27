@@ -17,8 +17,8 @@ See `.rules/security-rules.md` for the full security policy.
 | Trivy scan in CI | ✅ | Warn-only in Phase 1; pinned to `0.35.0` (safe post-compromise) |
 | Semgrep SAST in CI | ✅ | Warn-only in Phase 1 |
 | OWASP Dependency Check in CI | ✅ | Warn-only in Phase 1 (continue-on-error); enforces CVSS ≥ 7.0 gate in Phase 6 |
-| JWT validation | ⬜ | Planned Phase 2 Auth slice — Zitadel integration |
-| Catalog API authorization | ⬜ | Endpoints currently require authentication through the skeleton; role-based policies arrive with Auth |
+| JWT validation | 🟡 | Zitadel OAuth2 resource server wired behind `HELIXCART_AUTH_JWT_ENABLED`; enforces `iss` and optional `aud` validation |
+| Catalog & Inventory authorization | 🟡 | RBAC enforced (`ADMIN` for writes, authenticated for reads) via `SecurityConfig` and `HelixCartJwtAuthenticationConverter` |
 | mTLS service-to-service | ⬜ | Phase 5 — service mesh |
 | Secrets manager | ⬜ | Phase 5 — Kubernetes Secrets / Vault |
 

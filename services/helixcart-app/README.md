@@ -46,7 +46,7 @@ The first Phase 2 Catalog slice exposes product and category management:
 | `GET` | `/api/v1/categories/slug/{slug}` | Fetch category by slug |
 | `GET` | `/api/v1/categories` | Search categories by text with pagination |
 
-These endpoints are protected by the Phase 1 security skeleton. JWT validation and RBAC are planned in the Phase 2 Auth slice.
+Catalog and Inventory writes require `ROLE_ADMIN`; reads require authentication. JWT validation via Zitadel is enabled with `HELIXCART_AUTH_JWT_ENABLED=true` (see `docs/adr/ADR-004-zitadel-jwt-authentication.md`).
 
 ### Inventory API
 
