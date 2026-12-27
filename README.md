@@ -173,6 +173,7 @@ All significant decisions are recorded as ADRs in `docs/adr/`:
 - [ADR-004: Zitadel JWT Authentication](docs/adr/ADR-004-zitadel-jwt-authentication.md)
 - [ADR-005: API Gateway and Service Extraction](docs/adr/ADR-005-api-gateway-and-service-extraction.md)
 - [ADR-006: Spring Boot 4.x Migration Plan](docs/adr/ADR-006-spring-boot-4-migration-plan.md)
+- [ADR-007: Inter-Service Communication Patterns](docs/adr/ADR-007-inter-service-communication-patterns.md)
 
 ---
 
