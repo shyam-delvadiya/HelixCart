@@ -64,7 +64,9 @@ jobs:
 
       - name: Build and run tests
         working-directory: services/helixcart-app
-        run: ./mvnw verify
+        run: |
+          set -o pipefail
+          ./mvnw verify 2>&1 | tee "$RUNNER_TEMP/mvn-verify.log"
         env:
           DATABASE_URL: jdbc:postgresql://localhost:5432/helixcart_test
           DATABASE_USERNAME: helixcart
@@ -77,15 +79,24 @@ jobs:
         if: failure()
         run: |
           python3 - <<'EOF'
-          import glob, xml.etree.ElementTree as ET
+          import glob, os, xml.etree.ElementTree as ET
+          found = False
           for path in sorted(glob.glob("services/helixcart-app/target/surefire-reports/TEST-*.xml")):
               root = ET.parse(path).getroot()
               for tc in root.findall("testcase"):
                   for tag in ("failure", "error"):
                       el = tc.find(tag)
                       if el is not None:
+                          found = True
                           msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
                           print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
+          if not found:
+              log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mvn-verify.log")
+              if os.path.exists(log_path):
+                  with open(log_path, encoding="utf-8", errors="replace") as f:
+                      lines = [l.strip() for l in f if "[ERROR]" in l or "Caused by:" in l]
+                  for line in lines[-8:]:
+                      print(f"::error title=Maven build error::{line[:300]}")
           EOF
 
       - name: Upload test results
@@ -114,7 +125,9 @@ jobs:
 
       - name: Build and run gateway tests
         working-directory: gateway/helixcart-gateway
-        run: ./mvnw verify
+        run: |
+          set -o pipefail
+          ./mvnw verify 2>&1 | tee "$RUNNER_TEMP/mvn-gateway-verify.log"
         env:
           SPRING_PROFILES_ACTIVE: test
 
@@ -122,15 +135,24 @@ jobs:
         if: failure()
         run: |
           python3 - <<'EOF'
-          import glob, xml.etree.ElementTree as ET
+          import glob, os, xml.etree.ElementTree as ET
+          found = False
           for path in sorted(glob.glob("gateway/helixcart-gateway/target/surefire-reports/TEST-*.xml")):
               root = ET.parse(path).getroot()
               for tc in root.findall("testcase"):
                   for tag in ("failure", "error"):
                       el = tc.find(tag)
                       if el is not None:
+                          found = True
                           msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
                           print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
+          if not found:
+              log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mvn-gateway-verify.log")
+              if os.path.exists(log_path):
+                  with open(log_path, encoding="utf-8", errors="replace") as f:
+                      lines = [l.strip() for l in f if "[ERROR]" in l or "Caused by:" in l]
+                  for line in lines[-8:]:
+                      print(f"::error title=Gateway Maven build error::{line[:300]}")
           EOF
 
       - name: Upload gateway test results
@@ -202,23 +224,58 @@ jobs:
           if [ -n "${NVD_API_KEY}" ]; then
             ./mvnw org.owasp:dependency-check-maven:check \
               -DfailBuildOnCVSS=7 \
+              -Dformats=HTML,JSON \
               -DnvdApiKey="${NVD_API_KEY}" \
               -DsuppressionFile="owasp-suppressions.xml"
           else
             ./mvnw org.owasp:dependency-check-maven:check \
               -DfailBuildOnCVSS=7 \
+              -Dformats=HTML,JSON \
               -DsuppressionFile="owasp-suppressions.xml"
           fi
         continue-on-error: true
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 
+      - name: Report dependency vulnerabilities
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          path = "services/helixcart-app/target/dependency-check-report.json"
+          if not os.path.exists(path):
+              print("::warning title=OWASP report missing::dependency-check-report.json not generated")
+              raise SystemExit(0)
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+          findings = []
+          for dep in data.get("dependencies", []):
+              file_name = dep.get("fileName", "unknown")
+              for v in dep.get("vulnerabilities", []):
+                  score = 0.0
+                  for key in ("cvssv4", "cvssv3", "cvssv2"):
+                      if isinstance(v.get(key), dict):
+                          s = v[key].get("baseScore")
+                          if isinstance(s, (int, float)):
+                              score = float(s)
+                              break
+                  if score >= 7.0:
+                      findings.append((score, v.get("name", "unknown"), file_name))
+          findings.sort(reverse=True)
+          print(f"::notice title=OWASP CVSS>=7 summary::{len(findings)} finding(s)")
+          for score, name, file_name in findings[:9]:
+              print(f"::warning title=OWASP {name} (CVSS {score})::{file_name}")
+          if len(findings) > 9:
+              rest = ", ".join(f"{n}({s}) in {fn}" for s, n, fn in findings[9:25])
+              print(f"::warning title=OWASP additional ({len(findings) - 9})::{rest}")
+          EOF
+
       - name: Upload dependency check report
         uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dependency-check-report
-          path: services/helixcart-app/target/dependency-check-report.html
+          path: services/helixcart-app/target/dependency-check-report.*
           retention-days: 30
 
   # ===== Container Build & Image Scan =====
@@ -265,11 +322,13 @@ jobs:
           exit-code: '0'  # Phase 1: warn only, will enforce in Phase 6
 
       - name: Upload Trivy scan results
+        # Omit explicit category so this job continues updating the existing
+        # .github/workflows/ci.yml:container configuration on refs/heads/main;
+        # container-gateway uses an explicit category to stay distinct.
         uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('trivy-results.sarif') != ''
         with:
           sarif_file: 'trivy-results.sarif'
-          category: 'trivy-helixcart-app'
 
   # ===== Container Build & Image Scan (API Gateway) =====
   container-gateway:
