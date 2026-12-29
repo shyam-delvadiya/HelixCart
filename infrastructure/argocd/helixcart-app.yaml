@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: helixcart-app
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: helixcart-app
+    app.kubernetes.io/part-of: helixcart
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: helixcart
+  source:
+    repoURL: https://github.com/shyam-delvadiya/HelixCart.git
+    targetRevision: main
+    path: infrastructure/helm/helixcart-app
+    helm:
+      releaseName: helixcart-app
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: helixcart
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

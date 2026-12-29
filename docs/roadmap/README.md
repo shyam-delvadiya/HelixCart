@@ -10,7 +10,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 | 2 | Core Backend | ✅ Complete |
 | 3 | Architecture Evolution | ✅ Complete |
 | 4 | Event-Driven Architecture | ✅ Complete |
-| 5 | Infrastructure Maturity | ⬜ Planned |
+| 5 | Infrastructure Maturity | ✅ Complete |
 | 6 | Observability & Security | ⬜ Planned |
 
 ---
@@ -99,13 +99,15 @@ This directory tracks the evolution of the HelixCart platform across phases.
 
 **Goal:** Deploy to Kubernetes with full GitOps workflow.
 
+**Status:** Complete as of 2026-12-29.
+
 ### Objectives
-- [ ] Kubernetes manifests for all services
-- [ ] Helm charts
-- [ ] GitHub Actions full CI/CD pipeline
-- [ ] ArgoCD GitOps setup
-- [ ] Horizontal Pod Autoscaler
-- [ ] Resource limits and requests defined
+- [x] Kubernetes manifests for all services (`infrastructure/kubernetes/base/` and `overlays/dev/`)
+- [x] Helm charts (`infrastructure/helm/helixcart-app/` and `infrastructure/helm/helixcart-gateway/`)
+- [x] GitHub Actions full CI/CD pipeline (Maven, Docker, OWASP, Semgrep, Trivy, Helm/Kustomize/ArgoCD validation)
+- [x] ArgoCD GitOps setup (`infrastructure/argocd/`)
+- [x] Horizontal Pod Autoscaler (`autoscaling/v2` for app and gateway)
+- [x] Resource limits and requests defined (plus restricted Pod Security & PodDisruptionBudgets)
 
 ---
 
