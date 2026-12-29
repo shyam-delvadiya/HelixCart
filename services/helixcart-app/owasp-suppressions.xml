@@ -161,6 +161,11 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <vulnerabilityName>GHSA-39q2-94rc-95cp</vulnerabilityName>
     </suppress>
+    <suppress>
+        <notes>DOMPurify CVE-2026-144292 (fixed in 3.5.0): latest org.webjars:swagger-ui 5.36.0 (2026-11-24) still bundles DOMPurify 3.4.17; no patched WebJar exists yet. Requires SAFE_FOR_TEMPLATES + innerHTML reparse + Vue/AngularJS in-DOM template compilation. Review when org.webjars:swagger-ui > 5.36.0 is released. Added: 2026-12-29</notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+        <cve>CVE-2026-144292</cve>
+    </suppress>
 
     <!-- ===== commons-lang3 — false positive ===== -->
     <!--
