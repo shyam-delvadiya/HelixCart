@@ -322,13 +322,11 @@ jobs:
           exit-code: '0'  # Phase 1: warn only, will enforce in Phase 6
 
       - name: Upload Trivy scan results
-        # Omit explicit category so this job continues updating the existing
-        # .github/workflows/ci.yml:container configuration on refs/heads/main;
-        # container-gateway uses an explicit category to stay distinct.
         uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('trivy-results.sarif') != ''
         with:
           sarif_file: 'trivy-results.sarif'
+          category: 'trivy-helixcart-app'
 
   # ===== Container Build & Image Scan (API Gateway) =====
   container-gateway:
