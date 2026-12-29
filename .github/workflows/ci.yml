@@ -352,6 +352,21 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'  # Phase 6: enforced hard gate for fixable CRITICAL/HIGH CVEs
 
+      - name: Report Trivy findings
+        if: failure() && hashFiles('trivy-results.sarif') != ''
+        run: |
+          python3 - <<'EOF'
+          import json
+          with open("trivy-results.sarif", encoding="utf-8") as f:
+              data = json.load(f)
+          results = [r for run in data.get("runs", []) for r in run.get("results", [])]
+          print(f"::notice title=Trivy app summary::{len(results)} finding(s)")
+          for r in results[:10]:
+              rid = r.get("ruleId", "unknown")
+              msg = (r.get("message", {}).get("text", "") or "").replace("\n", " | ")[:260]
+              print(f"::error title=Trivy app {rid}::{msg}")
+          EOF
+
       - name: Upload Trivy scan results
         uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('trivy-results.sarif') != ''
@@ -395,6 +410,21 @@ jobs:
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
           exit-code: '1'  # Phase 6: enforced hard gate for fixable CRITICAL/HIGH CVEs
+
+      - name: Report gateway Trivy findings
+        if: failure() && hashFiles('trivy-gateway-results.sarif') != ''
+        run: |
+          python3 - <<'EOF'
+          import json
+          with open("trivy-gateway-results.sarif", encoding="utf-8") as f:
+              data = json.load(f)
+          results = [r for run in data.get("runs", []) for r in run.get("results", [])]
+          print(f"::notice title=Trivy gateway summary::{len(results)} finding(s)")
+          for r in results[:10]:
+              rid = r.get("ruleId", "unknown")
+              msg = (r.get("message", {}).get("text", "") or "").replace("\n", " | ")[:260]
+              print(f"::error title=Trivy gateway {rid}::{msg}")
+          EOF
 
       - name: Upload gateway Trivy scan results
         uses: github/codeql-action/upload-sarif@v4
