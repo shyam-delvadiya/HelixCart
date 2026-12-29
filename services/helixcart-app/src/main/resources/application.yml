@@ -84,10 +84,11 @@ management:
       show-details: always
       probes:
         enabled: true  # Enables /actuator/health/liveness and /actuator/health/readiness
-  metrics:
-    export:
-      prometheus:
+  prometheus:
+    metrics:
+      export:
         enabled: true
+  metrics:
     tags:
       application: ${spring.application.name}
       environment: ${SPRING_PROFILES_ACTIVE:local}
