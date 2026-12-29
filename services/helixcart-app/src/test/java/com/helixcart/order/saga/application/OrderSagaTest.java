@@ -196,15 +196,24 @@ class OrderSagaTest {
 
     private Order sampleOrder(UUID orderId, OrderStatus status) {
         OffsetDateTime now = OffsetDateTime.now();
+        OrderItem item = new OrderItem(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "SKU-001",
+                "Keyboard",
+                2,
+                new BigDecimal("100.00"),
+                new BigDecimal("200.00"),
+                now);
         return new Order(
                 orderId,
                 "ORD-20261229-ABCDEFGH",
                 UUID.randomUUID(),
                 status,
-                new BigDecimal("199.99"),
+                new BigDecimal("200.00"),
                 "USD",
                 null,
-                List.of(),
+                List.of(item),
                 now,
                 now);
     }
