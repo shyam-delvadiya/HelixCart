@@ -88,7 +88,10 @@ jobs:
                       el = tc.find(tag)
                       if el is not None:
                           found = True
-                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
+                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:220]
+                          causes = [l.strip() for l in (el.text or "").splitlines() if "Caused by:" in l]
+                          if causes:
+                              msg = f"{msg} | {causes[-1][:220]}"
                           print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
           if not found:
               log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mvn-verify.log")
@@ -144,7 +147,10 @@ jobs:
                       el = tc.find(tag)
                       if el is not None:
                           found = True
-                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
+                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:220]
+                          causes = [l.strip() for l in (el.text or "").splitlines() if "Caused by:" in l]
+                          if causes:
+                              msg = f"{msg} | {causes[-1][:220]}"
                           print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
           if not found:
               log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mvn-gateway-verify.log")
