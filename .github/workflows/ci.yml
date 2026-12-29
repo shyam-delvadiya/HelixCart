@@ -88,7 +88,10 @@ jobs:
                       el = tc.find(tag)
                       if el is not None:
                           found = True
-                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
+                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:220]
+                          causes = [l.strip() for l in (el.text or "").splitlines() if "Caused by:" in l]
+                          if causes:
+                              msg = f"{msg} | {causes[-1][:220]}"
                           print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
           if not found:
               log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mvn-verify.log")
@@ -144,7 +147,10 @@ jobs:
                       el = tc.find(tag)
                       if el is not None:
                           found = True
-                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:300]
+                          msg = (el.attrib.get("message") or "").replace("\n", " ")[:220]
+                          causes = [l.strip() for l in (el.text or "").splitlines() if "Caused by:" in l]
+                          if causes:
+                              msg = f"{msg} | {causes[-1][:220]}"
                           print(f"::error title={tc.attrib.get('classname')}.{tc.attrib.get('name')}::{msg}")
           if not found:
               log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mvn-gateway-verify.log")
@@ -219,19 +225,21 @@ jobs:
       - name: Run OWASP Dependency Check
         # Phase 1: warn-only (continue-on-error: true). Will be enforced as a
         # hard gate in Phase 6 by removing continue-on-error.
+        id: owasp
         working-directory: services/helixcart-app
         run: |
+          set -o pipefail
           if [ -n "${NVD_API_KEY}" ]; then
             ./mvnw org.owasp:dependency-check-maven:check \
               -DfailBuildOnCVSS=7 \
               -Dformats=HTML,JSON \
               -DnvdApiKey="${NVD_API_KEY}" \
-              -DsuppressionFile="owasp-suppressions.xml"
+              -DsuppressionFile="owasp-suppressions.xml" 2>&1 | tee "$RUNNER_TEMP/owasp.log"
           else
             ./mvnw org.owasp:dependency-check-maven:check \
               -DfailBuildOnCVSS=7 \
               -Dformats=HTML,JSON \
-              -DsuppressionFile="owasp-suppressions.xml"
+              -DsuppressionFile="owasp-suppressions.xml" 2>&1 | tee "$RUNNER_TEMP/owasp.log"
           fi
         continue-on-error: true
         env:
@@ -245,29 +253,55 @@ jobs:
           path = "services/helixcart-app/target/dependency-check-report.json"
           if not os.path.exists(path):
               print("::warning title=OWASP report missing::dependency-check-report.json not generated")
-              raise SystemExit(0)
-          with open(path, encoding="utf-8") as f:
-              data = json.load(f)
-          findings = []
-          for dep in data.get("dependencies", []):
-              file_name = dep.get("fileName", "unknown")
-              for v in dep.get("vulnerabilities", []):
-                  score = 0.0
-                  for key in ("cvssv4", "cvssv3", "cvssv2"):
-                      if isinstance(v.get(key), dict):
-                          s = v[key].get("baseScore")
-                          if isinstance(s, (int, float)):
-                              score = float(s)
-                              break
-                  if score >= 7.0:
-                      findings.append((score, v.get("name", "unknown"), file_name))
-          findings.sort(reverse=True)
-          print(f"::notice title=OWASP CVSS>=7 summary::{len(findings)} finding(s)")
-          for score, name, file_name in findings[:9]:
-              print(f"::warning title=OWASP {name} (CVSS {score})::{file_name}")
-          if len(findings) > 9:
-              rest = ", ".join(f"{n}({s}) in {fn}" for s, n, fn in findings[9:25])
-              print(f"::warning title=OWASP additional ({len(findings) - 9})::{rest}")
+          else:
+              with open(path, encoding="utf-8") as f:
+                  data = json.load(f)
+              findings = []
+              total_vulns = 0
+              for dep in data.get("dependencies", []):
+                  file_name = dep.get("fileName", "unknown")
+                  for v in dep.get("vulnerabilities", []):
+                      total_vulns += 1
+                      scores = []
+                      for key in ("cvssv4", "cvssv3", "cvssv2"):
+                          obj = v.get(key)
+                          if isinstance(obj, dict):
+                              for sk in ("baseScore", "score"):
+                                  s = obj.get(sk)
+                                  if isinstance(s, (int, float)):
+                                      scores.append(float(s))
+                      score = max(scores) if scores else 0.0
+                      if score >= 7.0:
+                          findings.append((score, v.get("name", "unknown"), file_name))
+              findings.sort(reverse=True)
+              print(f"::notice title=OWASP summary::{len(findings)} CVSS>=7 finding(s), {total_vulns} total finding(s)")
+              if findings:
+                  for score, name, file_name in findings[:9]:
+                      print(f"::warning title=OWASP {name} (CVSS {score})::{file_name}")
+                  if len(findings) > 9:
+                      rest = ", ".join(f"{n}({s}) in {fn}" for s, n, fn in findings[9:25])
+                      print(f"::warning title=OWASP additional ({len(findings) - 9})::{rest}")
+              elif total_vulns > 0:
+                  details = []
+                  for dep in data.get("dependencies", []):
+                      fn = dep.get("fileName", "unknown")
+                      for v in dep.get("vulnerabilities", []):
+                          sev = v.get("severity", "unknown")
+                          details.append(f"{v.get('name')} [{sev}] in {fn}")
+                  print(f"::notice title=OWASP all findings::" + "; ".join(details[:10]))
+          if "${{ steps.owasp.outcome }}" != "success":
+              log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "owasp.log")
+              if os.path.exists(log_path):
+                  skip = ("Re-run Maven", "To see the full stack trace", "For more information", "[Help 1]", "-> [Help")
+                  with open(log_path, encoding="utf-8", errors="replace") as f:
+                      lines = [
+                          l.strip() for l in f
+                          if ("[ERROR]" in l or "Caused by:" in l or "One or more dependencies" in l)
+                          and l.strip() != "[ERROR]"
+                          and not any(s in l for s in skip)
+                      ]
+                  for line in lines[-6:]:
+                      print(f"::warning title=OWASP log::{line[:300]}")
           EOF
 
       - name: Upload dependency check report

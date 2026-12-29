@@ -26,20 +26,22 @@ See `.rules/security-rules.md` for the full security policy.
 
 All third-party dependencies are kept at the latest patched release. The OWASP Dependency Check gate in CI enforces this — builds fail on any CVE with CVSS ≥ 7.0.
 
-### Key dependency versions (as of 2026-12-27)
+### Key dependency versions (as of 2026-12-29)
 
 | Dependency | Version | Managed by |
 |---|---|---|
-| Spring Boot | 3.5.16 | `pom.xml` parent *(final 3.5.x line; plan Boot 4.x migration in Phase 3)* |
-| Spring Security | via Boot BOM | auto via Spring Boot parent |
-| Spring Framework | via Boot BOM | auto via Spring Boot parent |
-| Apache Tomcat (embedded) | via Boot BOM | auto via Spring Boot parent |
-| commons-lang3 | via Boot BOM | auto via Spring Boot parent |
-| Netty | 4.1.134.Final | explicit `netty.version` property (transitive via Lettuce/Redis) |
-| PostgreSQL JDBC | 42.7.15 | explicit in `pom.xml` (fixes CVE-2026-54291 and CVE-2026-134841) |
-| springdoc-openapi | 2.8.17 | explicit in `pom.xml` (latest 2.8.x for Boot 3.x) |
+| Spring Boot | 4.2.1 | `pom.xml` parent *(OSS support through 2027-12-31)* |
+| Spring Cloud | 2026.0.1 | `gateway/helixcart-gateway/pom.xml` BOM |
+| Spring Security | via Boot BOM | auto via Spring Boot parent (7.x) |
+| Spring Framework | via Boot BOM | auto via Spring Boot parent (7.0.x) |
+| Apache Tomcat (embedded) | via Boot BOM | auto via Spring Boot parent (11.0.x) |
+| Netty | via Boot BOM | auto via Spring Boot parent (4.2.x) |
+| PostgreSQL JDBC | via Boot BOM | auto via Spring Boot parent |
+| springdoc-openapi | 3.3.1 | explicit in `pom.xml` (Boot 4.x line) |
+| logstash-logback-encoder | 9.0 | explicit in `pom.xml` (Jackson 3 native) |
+| ArchUnit | 1.5.1 | `archunit-junit6` (JUnit 6 Platform) |
 
-> Spring Boot's BOM manages most transitive versions automatically when the parent is updated. Only dependencies outside the BOM (PostgreSQL JDBC, springdoc) and Netty (pinned ahead of BOM lag) require explicit version declarations.
+> Spring Boot's BOM manages most transitive versions automatically when the parent is updated. Only dependencies outside the BOM (`springdoc-openapi`, `logstash-logback-encoder`, `archunit-junit6`) declare explicit versions.
 
 ### OWASP Suppression File
 
@@ -47,7 +49,7 @@ CVEs with no upstream fix or confirmed false positives are tracked in `services/
 
 ### Trivy Action Supply Chain Note
 
-`aquasecurity/trivy-action` was compromised in March 2026 (CVE-2026-33634) — 76 of 77 version tags were poisoned with credential-stealing malware. The CI is pinned to `@0.35.0`, the only tag confirmed safe. Do not use `@master` or any floating tag. Review when Aqua Security publishes a verified clean release.
+`aquasecurity/trivy-action` was compromised in March 2026 (CVE-2026-33634) — 76 of 77 version tags were poisoned with credential-stealing malware. CI is SHA-pinned to the immutable `v0.36.0` release (`ed142fd0673e97e23eac54620cfb913e5ce36c25`, published 2026-04-22), which bundles `setup-trivy@v0.2.6` and Node.js 24 `actions/cache@v5.0.5`. Do not use `@master` or any floating tag.
 
 ## CI Secrets
 

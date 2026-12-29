@@ -2,7 +2,6 @@ package com.helixcart;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.cache.annotation.EnableCaching;
 
 /**
  * HelixCart — Cloud-Native Commerce Platform
@@ -20,7 +19,6 @@ import org.springframework.cache.annotation.EnableCaching;
  * This design enables future service extraction without architectural rewrites.
  */
 @SpringBootApplication
-@EnableCaching
 public class HelixCartApplication {
 
     public static void main(String[] args) {

@@ -1,7 +1,7 @@
 package com.helixcart.common.events.infrastructure;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.helixcart.common.events.application.OutboxEventWriter;
 import com.helixcart.common.events.domain.DomainEvent;
 import com.helixcart.config.CorrelationIdFilter;
@@ -23,11 +23,11 @@ import java.util.UUID;
 class OutboxEventWriterAdapter implements OutboxEventWriter {
 
     private final JpaOutboxEventRepository jpaRepository;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    OutboxEventWriterAdapter(JpaOutboxEventRepository jpaRepository, ObjectMapper objectMapper) {
+    OutboxEventWriterAdapter(JpaOutboxEventRepository jpaRepository, JsonMapper jsonMapper) {
         this.jpaRepository = jpaRepository;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
@@ -70,8 +70,8 @@ class OutboxEventWriterAdapter implements OutboxEventWriter {
 
     private String serialize(DomainEvent envelope, String eventType) {
         try {
-            return objectMapper.writeValueAsString(envelope);
-        } catch (JsonProcessingException ex) {
+            return jsonMapper.writeValueAsString(envelope);
+        } catch (JacksonException ex) {
             throw new IllegalStateException("Failed to serialize domain event envelope for type " + eventType, ex);
         }
     }
