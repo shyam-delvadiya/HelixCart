@@ -275,17 +275,32 @@ jobs:
                           findings.append((score, v.get("name", "unknown"), file_name))
               findings.sort(reverse=True)
               print(f"::notice title=OWASP summary::{len(findings)} CVSS>=7 finding(s), {total_vulns} total finding(s)")
-              for score, name, file_name in findings[:9]:
-                  print(f"::warning title=OWASP {name} (CVSS {score})::{file_name}")
-              if len(findings) > 9:
-                  rest = ", ".join(f"{n}({s}) in {fn}" for s, n, fn in findings[9:25])
-                  print(f"::warning title=OWASP additional ({len(findings) - 9})::{rest}")
+              if findings:
+                  for score, name, file_name in findings[:9]:
+                      print(f"::warning title=OWASP {name} (CVSS {score})::{file_name}")
+                  if len(findings) > 9:
+                      rest = ", ".join(f"{n}({s}) in {fn}" for s, n, fn in findings[9:25])
+                      print(f"::warning title=OWASP additional ({len(findings) - 9})::{rest}")
+              elif total_vulns > 0:
+                  details = []
+                  for dep in data.get("dependencies", []):
+                      fn = dep.get("fileName", "unknown")
+                      for v in dep.get("vulnerabilities", []):
+                          sev = v.get("severity", "unknown")
+                          details.append(f"{v.get('name')} [{sev}] in {fn}")
+                  print(f"::notice title=OWASP all findings::" + "; ".join(details[:10]))
           if "${{ steps.owasp.outcome }}" != "success":
               log_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "owasp.log")
               if os.path.exists(log_path):
+                  skip = ("Re-run Maven", "To see the full stack trace", "For more information", "[Help 1]", "-> [Help")
                   with open(log_path, encoding="utf-8", errors="replace") as f:
-                      lines = [l.strip() for l in f if "[ERROR]" in l or "Caused by:" in l or "CVSS" in l or "One or more dependencies" in l]
-                  for line in lines[-8:]:
+                      lines = [
+                          l.strip() for l in f
+                          if ("[ERROR]" in l or "Caused by:" in l or "One or more dependencies" in l)
+                          and l.strip() != "[ERROR]"
+                          and not any(s in l for s in skip)
+                      ]
+                  for line in lines[-6:]:
                       print(f"::warning title=OWASP log::{line[:300]}")
           EOF
 
