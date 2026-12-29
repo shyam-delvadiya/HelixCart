@@ -8,7 +8,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 |-------|------|--------|
 | 1 | Foundation | ✅ Complete |
 | 2 | Core Backend | ✅ Complete |
-| 3 | Architecture Evolution | 🟡 In Progress (ADR-006 pending) |
+| 3 | Architecture Evolution | ✅ Complete |
 | 4 | Event-Driven Architecture | 🟡 In Progress |
 | 5 | Infrastructure Maturity | ⬜ Planned |
 | 6 | Observability & Security | ⬜ Planned |
@@ -77,7 +77,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 - [x] Rate limiting at gateway (Redis-backed `ratelimit` profile + `KeyResolver`)
 - [x] Service extraction planning (`ADR-005`)
 - [x] Inter-service communication patterns defined (`ADR-007`)
-- [ ] Spring Boot 4.x / Spring Cloud 2026.0 migration (`ADR-006` proposed)
+- [x] Spring Boot 4.2.1 / Spring Cloud 2026.0.1 migration (`ADR-006` accepted)
 
 ---
 

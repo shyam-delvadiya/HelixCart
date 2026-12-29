@@ -1,6 +1,6 @@
 # helixcart-gateway
 
-Phase 3 API Gateway built on **Spring Cloud Gateway Server WebFlux** (`Spring Boot 3.5.16`, `Spring Cloud 2025.0.3`).
+Phase 3 API Gateway built on **Spring Cloud Gateway Server WebFlux** (`Spring Boot 4.2.1`, `Spring Cloud 2026.0.1`).
 
 ## Responsibilities
 

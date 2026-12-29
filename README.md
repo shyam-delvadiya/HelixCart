@@ -24,7 +24,7 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ## Current Phase: Phase 4 — Event-Driven Architecture In Progress
 
-Phase 1 (Foundation) and Phase 2 (Core Backend) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (proposed Spring Boot 4.x migration plan), and **`ADR-007`** (inter-service communication patterns). Phase 4 has started with the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **order lifecycle events with shipment reserved-stock deduction**, and **exponential-backoff relay + DLQ publisher** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)).
+Phase 1 (Foundation), Phase 2 (Core Backend), and Phase 3 (Architecture Evolution) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (Spring Boot `4.2.1` / Spring Cloud `2026.0.1` migration), and **`ADR-007`** (inter-service communication patterns). Phase 4 has started with the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **order lifecycle events with shipment reserved-stock deduction**, and **exponential-backoff relay + DLQ publisher** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)).
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
@@ -83,7 +83,7 @@ helixcart-platform/
 | Area | Technology | Phase |
 |------|-----------|-------|
 | Language | Java 21 | 1 |
-| Framework | Spring Boot 3.5.16 | 1 |
+| Framework | Spring Boot 4.2.1 | 1 |
 | Database | PostgreSQL 16 | 1 |
 | Cache | Redis 7 | 1 |
 | Migrations | Flyway | 1 |
