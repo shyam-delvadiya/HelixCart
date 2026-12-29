@@ -64,6 +64,8 @@ spring:
       enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
 
 # ===== Server =====
 server:
@@ -131,3 +133,4 @@ helixcart:
       base-backoff-seconds: ${HELIXCART_OUTBOX_BASE_BACKOFF_SECONDS:2}
       max-backoff-seconds: ${HELIXCART_OUTBOX_MAX_BACKOFF_SECONDS:300}
       batch-size: ${HELIXCART_OUTBOX_BATCH_SIZE:50}
+      payment-max-amount: ${HELIXCART_PAYMENT_MAX_AMOUNT:10000.00}
