@@ -92,6 +92,18 @@ class HelixCartFlowIntegrationTest {
     @Autowired
     private IdempotencyGuard idempotencyGuard;
 
+    @Autowired
+    private com.helixcart.order.saga.infrastructure.SagaEventParser sagaEventParser;
+
+    @Autowired
+    private com.helixcart.order.saga.application.PaymentSagaHandler paymentSagaHandler;
+
+    @Autowired
+    private com.helixcart.order.saga.application.OrderSagaCoordinator orderSagaCoordinator;
+
+    @Autowired
+    private com.helixcart.order.saga.application.OrderNotificationHandler orderNotificationHandler;
+
     @Test
     void fullCommerceFlow_persistsReservesSearchesAndReleasesStock() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
@@ -195,5 +207,72 @@ class HelixCartFlowIntegrationTest {
         assertThat(idempotencyGuard.tryClaim(eventId, "fulfillment-group", "order.created.v1")).isTrue();
         assertThat(idempotencyGuard.tryClaim(eventId, "fulfillment-group", "order.created.v1")).isFalse();
         assertThat(idempotencyGuard.tryClaim(eventId, "notification-group", "order.created.v1")).isTrue();
+    }
+
+    @Test
+    void orderSagaFlow_confirmsAuthorizedOrderAndCompensatesFailedPayment() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        Product standard = productCatalog.create(new ProductCommand(
+                "SAGA-OK-" + suffix,
+                "Saga Item " + suffix,
+                "Within auto-approve limit",
+                new BigDecimal("150.00"),
+                ProductStatus.ACTIVE,
+                Set.of()));
+        inventoryCatalog.create(new InventoryCommand(standard.id(), 5, 1));
+
+        Product highValue = productCatalog.create(new ProductCommand(
+                "SAGA-HI-" + suffix,
+                "Enterprise Item " + suffix,
+                "Exceeds default 10000.00 payment limit",
+                new BigDecimal("12000.00"),
+                ProductStatus.ACTIVE,
+                Set.of()));
+        inventoryCatalog.create(new InventoryCommand(highValue.id(), 3, 1));
+
+        UUID customerId = UUID.randomUUID();
+
+        // Happy path: order.created.v1 -> payment.authorized.v1 -> order.confirmed.v1
+        Order approvedOrder = orderCatalog.create(new CreateOrderCommand(
+                customerId,
+                "USD",
+                "Saga happy path",
+                List.of(new OrderItemCommand(standard.id(), 2))));
+        OutboxEvent createdOutbox = outboxEventRepository.findByAggregate("order", approvedOrder.id()).get(0);
+        var createdEvent = sagaEventParser.parseOrderEvent(createdOutbox.payload());
+
+        assertThat(paymentSagaHandler.handleOrderEvent(createdEvent)).isTrue();
+        assertThat(paymentSagaHandler.handleOrderEvent(createdEvent)).isFalse(); // duplicate skipped
+
+        OutboxEvent paymentAuthorizedOutbox = outboxEventRepository.findByAggregate("payment", approvedOrder.id()).get(0);
+        assertThat(paymentAuthorizedOutbox.eventType()).isEqualTo("payment.authorized.v1");
+        var paymentAuthorized = sagaEventParser.parsePaymentEvent(paymentAuthorizedOutbox.payload());
+
+        assertThat(orderSagaCoordinator.handlePaymentEvent(paymentAuthorized)).isTrue();
+        assertThat(orderSagaCoordinator.handlePaymentEvent(paymentAuthorized)).isFalse(); // duplicate skipped
+        assertThat(orderCatalog.get(approvedOrder.id()).status()).isEqualTo(OrderStatus.CONFIRMED);
+        assertThat(orderNotificationHandler.handleOrderEvent(createdEvent)).isTrue();
+        assertThat(orderNotificationHandler.handleOrderEvent(createdEvent)).isFalse();
+
+        // Compensation path: over-limit order -> payment.failed.v1 -> CANCELLED + stock released
+        Order declinedOrder = orderCatalog.create(new CreateOrderCommand(
+                customerId,
+                "USD",
+                "Saga compensation path",
+                List.of(new OrderItemCommand(highValue.id(), 1))));
+        assertThat(inventoryCatalog.getByProduct(highValue.id()).quantityReserved()).isEqualTo(1);
+
+        OutboxEvent declinedCreatedOutbox = outboxEventRepository.findByAggregate("order", declinedOrder.id()).get(0);
+        var declinedCreatedEvent = sagaEventParser.parseOrderEvent(declinedCreatedOutbox.payload());
+        assertThat(paymentSagaHandler.handleOrderEvent(declinedCreatedEvent)).isTrue();
+
+        OutboxEvent paymentFailedOutbox = outboxEventRepository.findByAggregate("payment", declinedOrder.id()).get(0);
+        assertThat(paymentFailedOutbox.eventType()).isEqualTo("payment.failed.v1");
+        var paymentFailed = sagaEventParser.parsePaymentEvent(paymentFailedOutbox.payload());
+
+        assertThat(orderSagaCoordinator.handlePaymentEvent(paymentFailed)).isTrue();
+        assertThat(orderCatalog.get(declinedOrder.id()).status()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(inventoryCatalog.getByProduct(highValue.id()).quantityReserved()).isEqualTo(0);
+        assertThat(inventoryCatalog.getByProduct(highValue.id()).quantityAvailable()).isEqualTo(3);
     }
 }

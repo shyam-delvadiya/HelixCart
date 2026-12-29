@@ -22,9 +22,9 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ---
 
-## Current Phase: Phase 4 — Event-Driven Architecture In Progress
+## Current Phase: Phase 4 — Event-Driven Architecture Complete
 
-Phase 1 (Foundation), Phase 2 (Core Backend), and Phase 3 (Architecture Evolution) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (Spring Boot `4.2.1` / Spring Cloud `2026.0.1` migration), and **`ADR-007`** (inter-service communication patterns). Phase 4 has started with the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **order lifecycle events with shipment reserved-stock deduction**, and **exponential-backoff relay + DLQ publisher** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)).
+Phase 1 (Foundation), Phase 2 (Core Backend), Phase 3 (Architecture Evolution), and Phase 4 (Event-Driven Architecture) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (Spring Boot `4.2.1` / Spring Cloud `2026.0.1`), and **`ADR-007`**. Phase 4 delivered the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **exponential-backoff relay + DLQ publisher**, **shipment reserved-stock deduction**, and the **choreography-based Order Saga with compensating inventory release (`ADR-008`)** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)). Next up: **Phase 5 — Infrastructure Maturity**.
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
@@ -174,6 +174,7 @@ All significant decisions are recorded as ADRs in `docs/adr/`:
 - [ADR-005: API Gateway and Service Extraction](docs/adr/ADR-005-api-gateway-and-service-extraction.md)
 - [ADR-006: Spring Boot 4.x Migration Plan](docs/adr/ADR-006-spring-boot-4-migration-plan.md)
 - [ADR-007: Inter-Service Communication Patterns](docs/adr/ADR-007-inter-service-communication-patterns.md)
+- [ADR-008: Choreography-Based Order Saga](docs/adr/ADR-008-order-saga-choreography.md)
 
 ---
 
