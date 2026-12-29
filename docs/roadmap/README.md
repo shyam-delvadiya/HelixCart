@@ -9,7 +9,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 | 1 | Foundation | ✅ Complete |
 | 2 | Core Backend | ✅ Complete |
 | 3 | Architecture Evolution | ✅ Complete |
-| 4 | Event-Driven Architecture | 🟡 In Progress |
+| 4 | Event-Driven Architecture | ✅ Complete |
 | 5 | Infrastructure Maturity | ⬜ Planned |
 | 6 | Observability & Security | ⬜ Planned |
 
@@ -88,7 +88,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 ### Objectives
 - [x] Kafka cluster (local via Docker Compose `--profile messaging`, KRaft single-node)
 - [x] Domain events defined and persisted via transactional outbox (ADR-007 envelope, Flyway V3)
-- [ ] Saga pattern for order workflow (multi-consumer Kafka choreography/orchestration)
+- [x] Saga pattern for order workflow (choreography with compensation — see `ADR-008`)
 - [x] Dead Letter Queue (DLQ) handling (`helixcart.dlq.events`)
 - [x] Idempotency implementation (`processed_events` + `IdempotencyGuard`)
 - [x] Retry with exponential backoff (`OutboxRelayService`)
