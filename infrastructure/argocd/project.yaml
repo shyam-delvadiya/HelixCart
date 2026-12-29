@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: helixcart
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: helixcart
+spec:
+  description: HelixCart cloud-native commerce platform
+  sourceRepos:
+    - https://github.com/shyam-delvadiya/HelixCart.git
+  destinations:
+    - namespace: helixcart
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: networking.k8s.io
+      kind: NetworkPolicy
