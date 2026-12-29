@@ -309,11 +309,10 @@ jobs:
           cache-from: type=gha
 
       - name: Scan image with Trivy
-        # Pinned to 0.35.0 — the only tag confirmed safe after the March 2026
-        # supply chain compromise (CVE-2026-33634) that poisoned 76 of 77 tags.
-        # Do NOT use @master or any floating tag. Review when Aqua Security
-        # publishes a verified clean release post-compromise.
-        uses: aquasecurity/trivy-action@0.35.0
+        # SHA-pinned to immutable post-incident release v0.36.0 (published 2026-04-22,
+        # after CVE-2026-33634). Bundles safe setup-trivy v0.2.6 and actions/cache v5.0.5
+        # (Node.js 24 compatible). Do NOT use @master or floating tags.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.name }}:${{ github.sha }}
           format: 'sarif'
@@ -355,8 +354,8 @@ jobs:
           cache-from: type=gha
 
       - name: Scan gateway image with Trivy
-        # Pinned to 0.35.0 — see CVE-2026-33634 note in container job above.
-        uses: aquasecurity/trivy-action@0.35.0
+        # SHA-pinned to immutable v0.36.0 — see CVE-2026-33634 note in container job above.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.name }}:${{ github.sha }}
           format: 'sarif'
