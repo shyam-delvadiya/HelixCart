@@ -4,6 +4,7 @@ import com.helixcart.common.events.application.IdempotencyGuard;
 import com.helixcart.common.events.application.OutboxEventWriter;
 import com.helixcart.order.application.OrderCatalog;
 import com.helixcart.order.domain.Order;
+import com.helixcart.order.domain.OrderItem;
 import com.helixcart.order.domain.OrderStatus;
 import com.helixcart.order.saga.domain.OrderSagaConstants;
 import com.helixcart.order.saga.domain.OrderSagaEvent;
