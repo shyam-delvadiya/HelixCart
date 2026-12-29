@@ -22,9 +22,9 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ---
 
-## Current Phase: Phase 4 — Event-Driven Architecture Complete
+## Current Phase: Phase 5 — Infrastructure Maturity Complete
 
-Phase 1 (Foundation), Phase 2 (Core Backend), Phase 3 (Architecture Evolution), and Phase 4 (Event-Driven Architecture) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (Spring Boot `4.2.1` / Spring Cloud `2026.0.1`), and **`ADR-007`**. Phase 4 delivered the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **exponential-backoff relay + DLQ publisher**, **shipment reserved-stock deduction**, and the **choreography-based Order Saga with compensating inventory release (`ADR-008`)** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)). Next up: **Phase 5 — Infrastructure Maturity**.
+Phase 1 (Foundation), Phase 2 (Core Backend), Phase 3 (Architecture Evolution), Phase 4 (Event-Driven Architecture), and Phase 5 (Infrastructure Maturity) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (Spring Boot `4.2.1` / Spring Cloud `2026.0.1`), and **`ADR-007`**. Phase 4 delivered the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **exponential-backoff relay + DLQ publisher**, **shipment reserved-stock deduction**, and the **choreography-based Order Saga with compensating inventory release (`ADR-008`)** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)). Phase 5 delivered **hardened Kubernetes base + dev Kustomize manifests**, **Helm charts** (`infrastructure/helm/`), **ArgoCD GitOps manifests** (`infrastructure/argocd/`), and **automated CI infrastructure validation** (`helm lint --strict`, `kubectl kustomize`, `kubeconform`). Next up: **Phase 6 — Observability & Security**.
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 
@@ -65,6 +65,7 @@ helixcart-platform/
 │
 ├── gateway/                   # Phase 3: Spring Cloud Gateway
 ├── infrastructure/
+│   ├── argocd/                # Phase 5: ArgoCD GitOps manifests
 │   ├── docker/                # Docker Compose for local development
 │   ├── helm/                  # Phase 5: Helm charts
 │   ├── kubernetes/            # Phase 5: Kubernetes manifests
