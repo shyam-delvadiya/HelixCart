@@ -6,21 +6,22 @@ Security posture, decisions, and incident records for HelixCart.
 
 See `.rules/security-rules.md` for the full security policy.
 
-## Current Security Posture (Phase 2 In Progress)
+## Current Security Posture (Phase 6 Complete)
 
 | Control | Status | Notes |
 |---------|--------|-------|
 | No hardcoded secrets | ✅ | `.env.example` pattern enforced |
 | `.gitignore` covers secrets | ✅ | `.env`, `*.pem`, `*.key` excluded |
-| Container runs as non-root | ✅ | `appuser` in Dockerfile |
+| Container runs as non-root | ✅ | `appuser` in Dockerfile; `restricted` Pod Security in K8s/Helm |
 | Multi-stage Docker build | ✅ | No build tools in runtime image |
-| Trivy scan in CI | ✅ | Warn-only in Phase 1; pinned to `0.35.0` (safe post-compromise) |
-| Semgrep SAST in CI | ✅ | Warn-only in Phase 1 |
-| OWASP Dependency Check in CI | ✅ | Warn-only in Phase 1 (continue-on-error); enforces CVSS ≥ 7.0 gate in Phase 6 |
-| JWT validation | 🟡 | Zitadel OAuth2 resource server wired behind `HELIXCART_AUTH_JWT_ENABLED`; enforces `iss` and optional `aud` validation |
-| Catalog & Inventory authorization | 🟡 | RBAC enforced (`ADMIN` for writes, authenticated for reads) via `SecurityConfig` and `HelixCartJwtAuthenticationConverter` |
-| mTLS service-to-service | ⬜ | Phase 5 — service mesh |
-| Secrets manager | ⬜ | Phase 5 — Kubernetes Secrets / Vault |
+| Trivy scan in CI | ✅ | **Enforced hard gate** (`CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: '1'`); SHA-pinned to `v0.36.0` |
+| Semgrep SAST in CI | ✅ | **Enforced hard gate** on pull requests (`p/java`, `p/spring`, `p/owasp-top-ten`) |
+| OWASP Dependency Check in CI | ✅ | **Enforced hard gate** (`-DfailBuildOnCVSS=7`) |
+| JWT validation | ✅ | Zitadel OAuth2 resource server wired behind `HELIXCART_AUTH_JWT_ENABLED` / `HELIXCART_GATEWAY_JWT_ENABLED`; enforces `iss` and optional `aud` validation |
+| Catalog & Inventory authorization | ✅ | RBAC enforced (`ADMIN` for writes, authenticated for reads) via `SecurityConfig` and `HelixCartJwtAuthenticationConverter` |
+| Kubernetes network isolation | ✅ | Zero-trust `NetworkPolicy` (`default-deny-ingress` + explicit allowlists) |
+| External secrets pattern | ✅ | Kubernetes/Helm reference external Secrets via `secretKeyRef` |
+| Security runbooks | ✅ | `docs/runbooks/security-incident-response.md` & `docs/runbooks/vulnerability-management.md` |
 
 ## Dependency Version Policy
 

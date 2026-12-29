@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: helixcart-app
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["helixcart-app:8080"]
+        labels:
+          service: helixcart-app
+
+  - job_name: helixcart-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["helixcart-gateway:8082"]
+        labels:
+          service: helixcart-gateway
+
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8889"]

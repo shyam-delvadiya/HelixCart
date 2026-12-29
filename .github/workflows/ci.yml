@@ -182,8 +182,7 @@ jobs:
 
       - name: Run Semgrep
         uses: semgrep/semgrep-action@v1
-        # Degrades gracefully without token — runs in OSS mode with no dashboard
-        continue-on-error: true
+        # Phase 6: enforced hard gate. Runs in OSS mode when SEMGREP_APP_TOKEN is unset.
         with:
           config: >-
             p/java
@@ -223,8 +222,7 @@ jobs:
             dependency-check-${{ runner.os }}-
 
       - name: Run OWASP Dependency Check
-        # Phase 1: warn-only (continue-on-error: true). Will be enforced as a
-        # hard gate in Phase 6 by removing continue-on-error.
+        # Phase 6: enforced hard gate (fails build on CVSS >= 7.0).
         id: owasp
         working-directory: services/helixcart-app
         run: |
@@ -241,7 +239,6 @@ jobs:
               -Dformats=HTML,JSON \
               -DsuppressionFile="owasp-suppressions.xml" 2>&1 | tee "$RUNNER_TEMP/owasp.log"
           fi
-        continue-on-error: true
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 
@@ -352,7 +349,23 @@ jobs:
           format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'  # Phase 1: warn only, will enforce in Phase 6
+          ignore-unfixed: true
+          exit-code: '1'  # Phase 6: enforced hard gate for fixable CRITICAL/HIGH CVEs
+
+      - name: Report Trivy findings
+        if: failure() && hashFiles('trivy-results.sarif') != ''
+        run: |
+          python3 - <<'EOF'
+          import json
+          with open("trivy-results.sarif", encoding="utf-8") as f:
+              data = json.load(f)
+          results = [r for run in data.get("runs", []) for r in run.get("results", [])]
+          print(f"::notice title=Trivy app summary::{len(results)} finding(s)")
+          for r in results[:10]:
+              rid = r.get("ruleId", "unknown")
+              msg = (r.get("message", {}).get("text", "") or "").replace("\n", " | ")[:260]
+              print(f"::error title=Trivy app {rid}::{msg}")
+          EOF
 
       - name: Upload Trivy scan results
         uses: github/codeql-action/upload-sarif@v4
@@ -395,7 +408,23 @@ jobs:
           format: 'sarif'
           output: 'trivy-gateway-results.sarif'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'  # Warn only; enforced in Phase 6
+          ignore-unfixed: true
+          exit-code: '1'  # Phase 6: enforced hard gate for fixable CRITICAL/HIGH CVEs
+
+      - name: Report gateway Trivy findings
+        if: failure() && hashFiles('trivy-gateway-results.sarif') != ''
+        run: |
+          python3 - <<'EOF'
+          import json
+          with open("trivy-gateway-results.sarif", encoding="utf-8") as f:
+              data = json.load(f)
+          results = [r for run in data.get("runs", []) for r in run.get("results", [])]
+          print(f"::notice title=Trivy gateway summary::{len(results)} finding(s)")
+          for r in results[:10]:
+              rid = r.get("ruleId", "unknown")
+              msg = (r.get("message", {}).get("text", "") or "").replace("\n", " | ")[:260]
+              print(f"::error title=Trivy gateway {rid}::{msg}")
+          EOF
 
       - name: Upload gateway Trivy scan results
         uses: github/codeql-action/upload-sarif@v4
@@ -468,4 +497,18 @@ jobs:
             exit 1
           fi
           cat "${log}"
+
+      - name: Validate observability configs
+        run: |
+          set -euo pipefail
+          for f in $(find observability -name '*.json' | sort); do
+            jq empty "${f}"
+            echo "JSON OK: ${f}"
+          done
+          ruby -ryaml -e '
+            Dir["observability/**/*.{yml,yaml}"].sort.each do |f|
+              YAML.load_stream(File.read(f))
+              puts "YAML OK: #{f}"
+            end
+          '
 
