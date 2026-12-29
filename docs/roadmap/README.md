@@ -11,7 +11,7 @@ This directory tracks the evolution of the HelixCart platform across phases.
 | 3 | Architecture Evolution | ✅ Complete |
 | 4 | Event-Driven Architecture | ✅ Complete |
 | 5 | Infrastructure Maturity | ✅ Complete |
-| 6 | Observability & Security | ⬜ Planned |
+| 6 | Observability & Security | ✅ Complete |
 
 ---
 
@@ -115,11 +115,13 @@ This directory tracks the evolution of the HelixCart platform across phases.
 
 **Goal:** Full production-grade observability and security posture.
 
+**Status:** Complete as of 2026-12-29.
+
 ### Objectives
-- [ ] Prometheus + Grafana dashboards
-- [ ] ELK / OpenSearch log aggregation
-- [ ] OpenTelemetry distributed tracing
-- [ ] Alerting rules defined
-- [ ] Trivy image scan: enforce as hard gate (currently warn-only in Phase 1)
-- [ ] Semgrep SAST: enforce as hard gate (currently warn-only in Phase 1)
-- [ ] Security runbooks written
+- [x] Prometheus + Grafana dashboards (`observability/prometheus/`, `observability/grafana/`)
+- [x] ELK / OpenSearch log aggregation (`observability/logging/fluent-bit.conf`)
+- [x] OpenTelemetry distributed tracing (`observability/otel/otel-collector-config.yaml`)
+- [x] Alerting rules defined (`observability/prometheus/alerts.yml`)
+- [x] Trivy image scan: enforce as hard gate (`exit-code: '1'`, `ignore-unfixed: true`)
+- [x] Semgrep SAST: enforce as hard gate (`continue-on-error` removed)
+- [x] Security runbooks written (`docs/runbooks/security-incident-response.md`, `docs/runbooks/vulnerability-management.md`)

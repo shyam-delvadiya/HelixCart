@@ -9,6 +9,8 @@ Runbooks document how to perform common operational tasks and respond to known f
 | Runbook | Service | Description |
 |---------|---------|-------------|
 | [Local Startup and Verification](local-startup-and-verification.md) | helixcart-app | Start local dependencies, run the app, and verify health/metrics. |
+| [Security Incident Response](security-incident-response.md) | platform | Triage, contain, preserve evidence, and remediate security incidents. |
+| [Vulnerability Management](vulnerability-management.md) | platform CI/CD | Triage and resolve OWASP, Trivy, and Semgrep hard-gate failures. |
 
 ## Runbook Template
 

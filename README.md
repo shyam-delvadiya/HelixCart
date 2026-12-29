@@ -22,9 +22,9 @@ This is not a frontend-heavy ecommerce clone. It is an **engineering evolution j
 
 ---
 
-## Current Phase: Phase 5 — Infrastructure Maturity Complete
+## Current Phase: Phase 6 — Observability & Security Complete (All Roadmap Phases Complete)
 
-Phase 1 (Foundation), Phase 2 (Core Backend), Phase 3 (Architecture Evolution), Phase 4 (Event-Driven Architecture), and Phase 5 (Infrastructure Maturity) are complete. Phase 3 delivered **`gateway/helixcart-gateway`**, **`ADR-005`**, **`ADR-006`** (Spring Boot `4.2.1` / Spring Cloud `2026.0.1`), and **`ADR-007`**. Phase 4 delivered the **local Kafka (KRaft) compose profile**, **Flyway V3 transactional outbox & idempotency schema**, **exponential-backoff relay + DLQ publisher**, **shipment reserved-stock deduction**, and the **choreography-based Order Saga with compensating inventory release (`ADR-008`)** (see [docs/diagrams/phase4-event-driven.md](docs/diagrams/phase4-event-driven.md)). Phase 5 delivered **hardened Kubernetes base + dev Kustomize manifests**, **Helm charts** (`infrastructure/helm/`), **ArgoCD GitOps manifests** (`infrastructure/argocd/`), and **automated CI infrastructure validation** (`helm lint --strict`, `kubectl kustomize`, `kubeconform`). Next up: **Phase 6 — Observability & Security**.
+All six roadmap phases are complete: Foundation (Phase 1), Core Backend (Phase 2), Architecture Evolution (Phase 3), Event-Driven Architecture (Phase 4), Infrastructure Maturity (Phase 5), and Observability & Security (Phase 6). Phase 6 delivered **Prometheus scrape & alerting rules**, **Grafana overview dashboard provisioning**, **OpenTelemetry Collector config**, **Fluent Bit → OpenSearch log pipeline**, **enforced hard CI security gates** (OWASP `CVSS >= 7.0`, Semgrep SAST, Trivy fixable `CRITICAL,HIGH`), and **security runbooks** (`docs/runbooks/`).
 
 See [docs/roadmap/README.md](docs/roadmap/README.md) for the full evolution plan.
 

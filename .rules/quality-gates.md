@@ -62,7 +62,7 @@ If Docker or cluster tooling is unavailable, say so in the PR and rely on CI for
 - Dependency scans run on pull requests and mainline pushes.
 - Container build and image scanning run on pull requests and mainline pushes.
 - Infrastructure validation (`helm lint --strict`, `kubectl kustomize`, `kubeconform`) runs on every push and pull request.
-- Warn-only security checks in Phase 1 must become enforced gates by Phase 6.
+- Security checks (OWASP Dependency Check `CVSS >= 7.0`, Semgrep SAST, and Trivy fixable `CRITICAL,HIGH`) are enforced as hard CI gates (Phase 6).
 
 ## Merge Readiness Checklist
 
