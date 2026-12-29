@@ -403,3 +403,52 @@ jobs:
         with:
           sarif_file: 'trivy-gateway-results.sarif'
           category: 'trivy-helixcart-gateway'
+
+  # ===== Infrastructure Validation (Helm, Kustomize, ArgoCD) =====
+  validate-infra:
+    name: Validate Infra (Helm & K8s)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v5.1.0
+
+      - name: Install kubeconform
+        run: |
+          set -euo pipefail
+          VERSION="v0.8.0"
+          SHA256="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
+          ARCHIVE="kubeconform-linux-amd64.tar.gz"
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${VERSION}/${ARCHIVE}" -o "${RUNNER_TEMP}/${ARCHIVE}"
+          echo "${SHA256}  ${RUNNER_TEMP}/${ARCHIVE}" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/${ARCHIVE}" -C /usr/local/bin kubeconform
+          kubeconform -v
+
+      - name: Lint and validate Helm charts
+        run: |
+          set -euo pipefail
+          for chart in infrastructure/helm/helixcart-app infrastructure/helm/helixcart-gateway; do
+            release="$(basename "${chart}")"
+            echo "=== Linting ${chart} ==="
+            helm lint --strict "${chart}"
+            echo "=== Schema validating ${chart} ==="
+            helm template "${release}" "${chart}" | kubeconform -strict -summary
+          done
+
+      - name: Validate Kustomize manifests
+        run: |
+          set -euo pipefail
+          for dir in infrastructure/kubernetes/base infrastructure/kubernetes/overlays/dev; do
+            echo "=== Building & validating ${dir} ==="
+            kubectl kustomize "${dir}" | kubeconform -strict -summary
+          done
+
+      - name: Validate ArgoCD manifests
+        run: |
+          set -euo pipefail
+          echo "=== Validating infrastructure/argocd ==="
+          kubeconform -strict -ignore-missing-schemas -summary infrastructure/argocd/
+
